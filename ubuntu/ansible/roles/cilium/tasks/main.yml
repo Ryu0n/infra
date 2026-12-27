@@ -1,0 +1,90 @@
+---
+# commands/config-cilium.sh 대응
+# 마스터에서만 실행. kube-proxy 대체 + Hubble.
+
+- name: helm 설치 여부 확인
+  ansible.builtin.command: helm version --short
+  register: helm_check
+  failed_when: false
+  changed_when: false
+
+- name: helm 설치
+  ansible.builtin.shell: |
+    curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 | bash
+  when: helm_check.rc != 0
+
+- name: cilium CLI 설치 여부 확인
+  ansible.builtin.command: which cilium
+  register: cilium_cli_check
+  failed_when: false
+  changed_when: false
+
+- name: cilium CLI 안정 버전 조회
+  ansible.builtin.uri:
+    url: https://raw.githubusercontent.com/cilium/cilium-cli/main/stable.txt
+    return_content: true
+  register: cilium_cli_stable
+  when: cilium_cli_check.rc != 0
+
+- name: 아키텍처별 cilium CLI 아카이브명 결정
+  ansible.builtin.set_fact:
+    cilium_cli_archive: "cilium-linux-{{ 'arm64' if ansible_architecture in ['aarch64', 'arm64'] else 'amd64' }}.tar.gz"
+  when: cilium_cli_check.rc != 0
+
+- name: cilium CLI 다운로드·설치
+  ansible.builtin.shell: |
+    set -e
+    tmp=$(mktemp -d)
+    cd "$tmp"
+    curl -fsSL --remote-name-all \
+      "https://github.com/cilium/cilium-cli/releases/download/{{ cilium_cli_stable.content | trim }}/{{ cilium_cli_archive }}" \
+      "https://github.com/cilium/cilium-cli/releases/download/{{ cilium_cli_stable.content | trim }}/{{ cilium_cli_archive }}.sha256sum"
+    sha256sum --check "{{ cilium_cli_archive }}.sha256sum"
+    tar xzf "{{ cilium_cli_archive }}" -C /usr/local/bin
+    rm -rf "$tmp"
+  when: cilium_cli_check.rc != 0
+
+- name: cilium helm 저장소 추가
+  kubernetes.core.helm_repository:
+    name: cilium
+    repo_url: https://helm.cilium.io
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+
+- name: Cilium 릴리스 적용
+  kubernetes.core.helm:
+    name: cilium
+    chart_ref: cilium/cilium
+    chart_version: "{{ cilium_version | default(omit, true) }}"
+    release_namespace: kube-system
+    kubeconfig: /etc/rancher/k3s/k3s.yaml
+    values:
+      kubeProxyReplacement: true
+      k8sServiceHost: "{{ k3s_api_host }}"
+      k8sServicePort: "{{ k3s_api_port }}"
+      hubble:
+        relay:
+          enabled: true
+        ui:
+          enabled: true
+      cni:
+        exclusive: false
+      socketLB:
+        hostNamespaceOnly: true
+      ipam:
+        operator:
+          clusterPoolIPv4PodCIDRList:
+            - "{{ pod_cidr }}"
+
+- name: 모든 노드 Ready 대기
+  ansible.builtin.shell: |
+    k3s kubectl wait --for=condition=Ready nodes --all --timeout=900s
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: false
+
+- name: Cilium 상태 검증
+  ansible.builtin.command: cilium status --wait --wait-duration 10m --interactive=false
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: false

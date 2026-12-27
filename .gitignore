@@ -1,1 +1,3 @@
 cluster.env
+ubuntu/ansible/inventory.yml
+ubuntu/ansible/.venv/

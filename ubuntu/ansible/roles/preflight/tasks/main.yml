@@ -1,0 +1,112 @@
+---
+# 모든 노드 공통: 메모리 cgroup 켜기 + 사전 점검
+# commands/config-cgroup.sh + commands/check-node.sh 대응
+
+- name: 메모리 cgroup 상태 확인
+  ansible.builtin.shell: |
+    set -e
+    if grep -qsw memory /sys/fs/cgroup/cgroup.controllers; then
+      echo enabled
+    elif [ "$(awk '$1 == "memory" { print $4 }' /proc/cgroups 2>/dev/null)" = "1" ]; then
+      echo enabled
+    else
+      echo disabled
+    fi
+  register: cgroup_status
+  changed_when: false
+
+- name: cmdline.txt 위치 탐색
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /boot/firmware/current/cmdline.txt
+    - /boot/firmware/cmdline.txt
+    - /boot/cmdline.txt
+  register: cmdline_candidates
+  when: cgroup_status.stdout == "disabled"
+
+- name: 사용할 cmdline.txt 결정
+  ansible.builtin.set_fact:
+    cmdline_file: "{{ (cmdline_candidates.results | selectattr('stat.exists') | map(attribute='stat.path') | list | first) | default('') }}"
+  when: cgroup_status.stdout == "disabled"
+
+- name: cmdline.txt 가 있는지 확인
+  ansible.builtin.fail:
+    msg: "메모리 cgroup 이 꺼져 있는데 cmdline.txt 를 찾지 못했습니다. 부트로더 설정에서 직접 켜야 합니다."
+  when:
+    - cgroup_status.stdout == "disabled"
+    - cmdline_file | length == 0
+
+- name: cmdline.txt 백업 (최초 1회)
+  ansible.builtin.copy:
+    src: "{{ cmdline_file }}"
+    dest: "{{ cmdline_file }}.bak"
+    remote_src: true
+    force: false
+  when:
+    - cgroup_status.stdout == "disabled"
+    - cmdline_file | length > 0
+
+- name: 커널 인자 추가 (cgroup_memory=1 cgroup_enable=memory)
+  ansible.builtin.replace:
+    path: "{{ cmdline_file }}"
+    regexp: '^(?!.*cgroup_memory=1)(.*?)[[:space:]]*$'
+    replace: '\1 cgroup_memory=1 cgroup_enable=memory'
+  register: cmdline_changed
+  when:
+    - cgroup_status.stdout == "disabled"
+    - cmdline_file | length > 0
+
+- name: 재부팅 (메모리 cgroup 적용)
+  ansible.builtin.reboot:
+    reboot_timeout: 300
+  when:
+    - cgroup_status.stdout == "disabled"
+    - auto_reboot | bool
+    - cmdline_changed is changed
+
+- name: 수동 재부팅 안내 후 중단
+  ansible.builtin.fail:
+    msg: "메모리 cgroup 을 켜려면 재부팅이 필요합니다. auto_reboot=true 로 재실행하거나 직접 재부팅하세요."
+  when:
+    - cgroup_status.stdout == "disabled"
+    - not (auto_reboot | bool)
+    - cmdline_changed is changed
+
+- name: 재부팅 후 cgroup 재확인
+  ansible.builtin.shell: grep -qsw memory /sys/fs/cgroup/cgroup.controllers
+  changed_when: false
+
+- name: curl 설치 여부 확인
+  ansible.builtin.command: which curl
+  register: curl_check
+  failed_when: false
+  changed_when: false
+
+- name: curl 설치 (없을 때만)
+  ansible.builtin.apt:
+    name: curl
+    state: present
+    update_cache: true
+  become: true
+  when: curl_check.rc != 0
+
+- name: 노드 이름(소문자 hostname) 수집
+  ansible.builtin.shell: hostname | tr '[:upper:]' '[:lower:]'
+  register: node_name_result
+  changed_when: false
+
+- name: 노드 이름을 fact 로 저장
+  ansible.builtin.set_fact:
+    k3s_node_name: "{{ node_name_result.stdout }}"
+
+- name: ufw 상태 경고
+  ansible.builtin.shell: ufw status 2>/dev/null || true
+  register: ufw_status
+  changed_when: false
+  failed_when: false
+
+- name: ufw 가 켜져 있으면 경고 출력
+  ansible.builtin.debug:
+    msg: "경고: {{ inventory_hostname }} 에서 ufw 가 활성 상태입니다. 노드 간 통신이 막히면 조인·CNI 구성이 실패합니다."
+  when: "'Status: active' in ufw_status.stdout"

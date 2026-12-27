@@ -1,0 +1,34 @@
+---
+# commands/config-worker.sh 대응
+
+- name: k3s 서버가 이미 설치되어 있는지 확인
+  ansible.builtin.stat:
+    path: /etc/systemd/system/k3s.service
+  register: k3s_server_svc
+
+- name: 서버가 설치돼 있으면 중단
+  ansible.builtin.fail:
+    msg: "이 노드에 k3s 서버가 설치되어 있습니다. k3s-uninstall.sh 로 제거 후 다시 실행하세요."
+  when: k3s_server_svc.stat.exists
+
+- name: 서버 접속 확인
+  ansible.builtin.uri:
+    url: "{{ hostvars[groups['masters'][0]].k3s_url }}/ping"
+    validate_certs: false
+    timeout: 10
+    status_code: [200, 401, 403, 404]
+
+- name: k3s 에이전트 설치
+  ansible.builtin.shell: |
+    curl -sfL https://get.k3s.io \
+      | K3S_URL="{{ hostvars[groups['masters'][0]].k3s_url }}" \
+        K3S_TOKEN="{{ hostvars[groups['masters'][0]].k3s_token }}" \
+        INSTALL_K3S_VERSION="{{ hostvars[groups['masters'][0]].k3s_installed_version }}" sh -
+  args:
+    creates: /usr/local/bin/k3s
+
+- name: k3s-agent 서비스 기동
+  ansible.builtin.systemd:
+    name: k3s-agent
+    state: started
+    enabled: true

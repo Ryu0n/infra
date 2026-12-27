@@ -1,0 +1,13 @@
+---
+# --- 버전 ---
+# 빈 문자열이면 stable 채널 최신으로 설치된다.
+k3s_version: "v1.36.6+k3s1"
+cilium_version: "1.20.5"
+
+# --- 노드 준비 ---
+# true 면 메모리 cgroup 적용을 위해 Ansible 이 직접 재부팅한다.
+auto_reboot: true
+
+# --- k3s 네트워크 ---
+k3s_api_port: 6443
+pod_cidr: "10.42.0.0/16"

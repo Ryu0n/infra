@@ -1,0 +1,78 @@
+---
+# commands/config-master.sh 대응
+# CNI·kube-proxy·네트워크 정책은 Cilium 이 맡으므로 k3s 내장 기능을 끈다.
+# Traefik·servicelb 도 쓰지 않는다 (외부 진입은 Cloudflare Tunnel).
+
+- name: k3s 에이전트가 이미 설치되어 있는지 확인
+  ansible.builtin.stat:
+    path: /etc/systemd/system/k3s-agent.service
+  register: k3s_agent_svc
+
+- name: 에이전트가 설치돼 있으면 중단
+  ansible.builtin.fail:
+    msg: "이 노드에 k3s 에이전트가 설치되어 있습니다. k3s-agent-uninstall.sh 로 제거 후 다시 실행하세요."
+  when: k3s_agent_svc.stat.exists
+
+- name: k3s 서버 설치
+  ansible.builtin.shell: |
+    curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="{{ k3s_version }}" sh -s - server \
+      --flannel-backend=none \
+      --disable-network-policy \
+      --disable-kube-proxy \
+      --disable=traefik,servicelb
+  args:
+    creates: /usr/local/bin/k3s
+
+- name: k3s 서비스 기동
+  ansible.builtin.systemd:
+    name: k3s
+    state: started
+    enabled: true
+
+- name: API 서버 readyz 대기
+  ansible.builtin.shell: k3s kubectl get --raw /readyz
+  register: readyz
+  retries: 60
+  delay: 3
+  until: readyz.rc == 0
+  changed_when: false
+
+- name: 노드 InternalIP 대기
+  ansible.builtin.shell: |
+    k3s kubectl get node {{ k3s_node_name }} \
+      -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}'
+  register: node_ip_result
+  retries: 60
+  delay: 3
+  until: node_ip_result.stdout | length > 0
+  changed_when: false
+
+- name: 컨트롤 플레인 테인트
+  ansible.builtin.shell: |
+    k3s kubectl taint node {{ k3s_node_name }} \
+      node-role.kubernetes.io/control-plane=:NoSchedule --overwrite
+  changed_when: false
+
+- name: 조인 토큰 읽기
+  ansible.builtin.slurp:
+    src: /var/lib/rancher/k3s/server/node-token
+  register: node_token_b64
+
+- name: 설치된 k3s 버전 조회
+  ansible.builtin.shell: k3s --version | awk 'NR == 1 { print $3 }'
+  register: installed_version
+  changed_when: false
+
+- name: 워커에 넘길 fact 저장
+  ansible.builtin.set_fact:
+    k3s_url: "https://{{ node_ip_result.stdout }}:{{ k3s_api_port }}"
+    k3s_token: "{{ node_token_b64.content | b64decode | trim }}"
+    k3s_installed_version: "{{ installed_version.stdout }}"
+    k3s_api_host: "{{ node_ip_result.stdout }}"
+
+- name: 마스터 요약 출력
+  ansible.builtin.debug:
+    msg:
+      - "K3S_URL={{ k3s_url }}"
+      - "K3S_VERSION={{ k3s_installed_version }}"
+      - "K3S_TOKEN=(생략)"
