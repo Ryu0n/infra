@@ -2,30 +2,37 @@
 # 홈랩 k3s + Cilium 클러스터 구성
 # ../bash/setup-k3s-cluster.sh 대응
 
-- name: "[1-2/7] 모든 노드 준비·사전 점검"
+- name: "[1-2/8] 모든 노드 준비·사전 점검"
   hosts: k3s_cluster
   become: true
   gather_facts: true
   roles:
     - preflight
 
-- name: "[3/7] 마스터(k3s 서버) 구성"
+- name: "[3/8] 마스터(k3s 서버) 구성"
   hosts: masters
   become: true
   gather_facts: false
   roles:
     - k3s_server
 
-- name: "[4-5/7] 워커(k3s 에이전트) 구성·조인"
+- name: "[4-5/8] 워커(k3s 에이전트) 구성·조인"
   hosts: workers
   become: true
   gather_facts: false
   roles:
     - k3s_agent
 
-- name: "[6-7/7] Cilium 설치·검증"
+- name: "[6-7/8] Cilium 설치·검증"
   hosts: masters
   become: true
   gather_facts: false
   roles:
     - cilium
+
+- name: "[8/8] Oh My Zsh 셋업"
+  hosts: k3s_cluster
+  become: true
+  gather_facts: false
+  roles:
+    - ohmyzsh

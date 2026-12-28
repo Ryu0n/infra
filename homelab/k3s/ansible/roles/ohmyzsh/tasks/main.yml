@@ -1,0 +1,24 @@
+---
+# 접속 계정(ansible_user)에 Oh My Zsh 를 셋업한다. setup-k3s-cluster.sh 의 [8/8] 대응
+# bash 버전과 같은 스크립트(homelab/setup/setup-ohmyzsh.sh)를 그대로 실행한다.
+# 이미 된 항목은 스크립트가 건너뛰고, 바꾼 것이 없으면 마지막 줄에 OHMYZSH=unchanged 를 낸다.
+
+# 스크립트도 없는 패키지를 sudo apt 로 설치하지만, become 비밀번호(-K)를 쓰는 환경에서는
+# 스크립트 안의 sudo 가 비밀번호를 기다리며 멈춘다. 여기서 먼저 설치해 그 경로를 타지 않게 한다.
+- name: zsh·git·curl 설치 (없을 때만)
+  ansible.builtin.apt:
+    name:
+      - zsh
+      - git
+      - curl
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+# root 의 홈이 아니라 접속 계정의 홈에 설치해야 하므로 become 을 끈다.
+- name: Oh My Zsh 셋업 (이미 된 항목은 건너뜀)
+  ansible.builtin.script:
+    cmd: "{{ (playbook_dir + '/../../setup/setup-ohmyzsh.sh') | quote }}"
+  become: false
+  register: ohmyzsh_setup
+  changed_when: "'OHMYZSH=unchanged' not in ohmyzsh_setup.stdout"

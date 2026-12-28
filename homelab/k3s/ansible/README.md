@@ -7,14 +7,15 @@
 ```
 ansible/
 ├── ansible.cfg
-├── site.yml                       # 전체 플레이북 (phase 1~7)
+├── site.yml                       # 전체 플레이북 (phase 1~8)
 ├── inventory.example.yml          # 인벤토리 예시
 ├── group_vars/all.yml             # 버전·공통 변수
 └── roles/
     ├── preflight/                 # config-cgroup.sh + check-node.sh
     ├── k3s_server/                # config-master.sh
     ├── k3s_agent/                 # config-worker.sh
-    └── cilium/                    # config-cilium.sh + verify-cilium.sh
+    ├── cilium/                    # config-cilium.sh + verify-cilium.sh
+    └── ohmyzsh/                   # ../../setup/setup-ohmyzsh.sh 를 접속 계정으로 실행
 ```
 
 bash 버전의 phase 와 매핑:
@@ -28,6 +29,7 @@ bash 버전의 phase 와 매핑:
 | [5] 노드 등록 대기    | k3s_server 내부 대기 |
 | [6] Cilium 설치       | cilium               |
 | [7] Ready·검증        | cilium               |
+| [8] Oh My Zsh 셋업    | ohmyzsh              |
 
 ## 준비
 

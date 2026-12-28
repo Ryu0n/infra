@@ -1,10 +1,12 @@
 #!/bin/bash
 # SSH 로 노드에 스크립트를 전송해 root 권한으로 실행한다. (AWS SSM send-command 와 같은 역할)
 #
-# 사용법: ./send-command.sh [-t 초] <노드> <스크립트> [스크립트 인자...]
+# 사용법: ./send-command.sh [-t 초] [-u] <노드> <스크립트> [스크립트 인자...]
 #   예) ./send-command.sh berry-0 commands/config-master.sh
 #       ./send-command.sh berry-1 commands/config-worker.sh "$K3S_URL" "$K3S_TOKEN"
+#       ./send-command.sh -u berry-0 ../../setup/setup-ohmyzsh.sh
 #
+# - -u 를 주면 root 로 올리지 않고 접속 계정 그대로 실행한다. (계정의 홈 디렉터리를 꾸미는 스크립트용)
 # - 스크립트 전체가 노드에 도착해 sha256 이 일치할 때만 실행한다. (일부만 전송된 채 실행되지 않는다)
 # - 원격 stdout 은 그대로 stdout 으로(결과 캡처용), 원격 stderr 는 "[노드] " 를 붙여 stderr 로 내보낸다.
 # - 종료 코드는 원격 스크립트의 종료 코드다. (124: 제한 시간 초과, 255: SSH 접속 실패)
@@ -17,16 +19,21 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 usage() {
-  echo "사용법: $(basename "$0") [-t 초] <노드> <스크립트> [스크립트 인자...]"
+  echo "사용법: $(basename "$0") [-t 초] [-u] <노드> <스크립트> [스크립트 인자...]"
 }
 
 timeout_seconds=900
+run_as=root
 while [ "$#" -gt 0 ]; do
   case "$1" in
     -t | --timeout)
       timeout_seconds="${2:-}"
       shift
       if [ "$#" -gt 0 ]; then shift; fi
+      ;;
+    -u | --as-user)
+      run_as=user
+      shift
       ;;
     -h | --help)
       usage
@@ -93,7 +100,7 @@ payload="$payload
 $(cat "$script")"
 payload_sha256="$(sha256 <<< "$payload")"
 
-# 노드에서 본문을 받아 실행하는 수신부. $1: 본문의 sha256, $2: 제한 시간(초)
+# 노드에서 본문을 받아 실행하는 수신부. $1: 본문의 sha256, $2: 제한 시간(초), $3: 실행 계정(root | user)
 # 작은따옴표로 감싸 보내므로 안에서는 작은따옴표를 쓰지 않는다.
 # shellcheck disable=SC2016  # 변수는 로컬이 아니라 노드에서 확장되어야 한다
 receiver='
@@ -106,7 +113,7 @@ if ! echo "$1  $body" | sha256sum --check --status -; then
   echo "전송된 스크립트가 온전하지 않아 실행하지 않았습니다. (sha256 불일치)" >&2
   exit 97
 fi
-if [ "$(id -u)" -eq 0 ]; then
+if [ "$3" = user ] || [ "$(id -u)" -eq 0 ]; then
   timeout -k 10 "$2" bash "$body" < /dev/null
 elif sudo -n true 2> /dev/null; then
   sudo -n timeout -k 10 "$2" bash "$body" < /dev/null
@@ -138,7 +145,7 @@ prefix_with_node() {
 # stdout 은 그대로 두고 stderr 에만 접두어를 붙인다. (fd 3 = 원래 stdout)
 status=0
 {
-  ssh "${ssh_options[@]}" -- "$node" "sh -c '$receiver' send-command $payload_sha256 $timeout_seconds" \
+  ssh "${ssh_options[@]}" -- "$node" "sh -c '$receiver' send-command $payload_sha256 $timeout_seconds $run_as" \
     <<< "$payload" 2>&1 1>&3 3>&- | prefix_with_node >&2 3>&-
 } 3>&1 || status=$?
 

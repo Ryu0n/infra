@@ -1,13 +1,14 @@
 #!/bin/bash
 # 홈랩 노드들에 k3s + Cilium 클러스터를 구성한다.
 #
-#   [1/7] 노드 준비          모든 노드     commands/config-cgroup.sh  메모리 cgroup. 꺼져 있던 노드만 재부팅한다
-#   [2/7] 사전 점검          모든 노드     commands/check-node.sh
-#   [3/7] 마스터 구성        마스터        commands/config-master.sh  -> K3S_URL, K3S_TOKEN, K3S_VERSION
-#   [4/7] 워커 구성          워커 (병렬)   commands/config-worker.sh  <- K3S_URL, K3S_TOKEN, K3S_VERSION
-#   [5/7] 노드 등록 대기     마스터 폴링   commands/get-nodes.sh
-#   [6/7] Cilium 설치        마스터        commands/config-cilium.sh
-#   [7/7] Ready 대기·검증    마스터 폴링   commands/get-nodes.sh, commands/verify-cilium.sh
+#   [1/8] 노드 준비          모든 노드     commands/config-cgroup.sh  메모리 cgroup. 꺼져 있던 노드만 재부팅한다
+#   [2/8] 사전 점검          모든 노드     commands/check-node.sh
+#   [3/8] 마스터 구성        마스터        commands/config-master.sh  -> K3S_URL, K3S_TOKEN, K3S_VERSION
+#   [4/8] 워커 구성          워커 (병렬)   commands/config-worker.sh  <- K3S_URL, K3S_TOKEN, K3S_VERSION
+#   [5/8] 노드 등록 대기     마스터 폴링   commands/get-nodes.sh
+#   [6/8] Cilium 설치        마스터        commands/config-cilium.sh
+#   [7/8] Ready 대기·검증    마스터 폴링   commands/get-nodes.sh, commands/verify-cilium.sh
+#   [8/8] Oh My Zsh 셋업     모든 노드     ../../setup/setup-ohmyzsh.sh  병렬. root 가 아닌 접속 계정으로 실행한다
 #
 # 노드·SSH·버전은 cluster.env 에서 설정한다. (cluster.env.example 을 복사해 만들며 git 에는 올리지 않는다)
 # 중간에 실패하면 원인을 고친 뒤 처음부터 다시 실행하면 된다.
@@ -18,6 +19,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 COMMANDS_DIR="$SCRIPT_DIR/commands"
 CONFIG_FILE="$SCRIPT_DIR/cluster.env"
+# 클러스터 구성과 별개로 장비에서 직접 실행할 수도 있는 스크립트라 commands/ 가 아닌 homelab/setup/ 에 있다.
+OHMYZSH_SCRIPT="$SCRIPT_DIR/../../setup/setup-ohmyzsh.sh"
 
 if [ "$#" -gt 0 ]; then
   echo "사용법: $(basename "$0")   (인자 없음. 설정은 cluster.env 또는 환경변수로 한다)"
@@ -44,6 +47,14 @@ NODES=("$MASTER_NODE" "${WORKERS[@]}")
 
 send_command() {
   "$SCRIPT_DIR/send-command.sh" "$@"
+}
+
+# 표준 입력의 각 줄 앞에 "[노드] " 를 붙인다.
+prefix_with() {
+  local line
+  while IFS= read -r line || [ -n "$line" ]; do
+    printf '[%s] %s\n' "$1" "$line"
+  done
 }
 
 # "KEY=VALUE" 줄로 이루어진 명령 결과에서 KEY 의 값을 꺼낸다.
@@ -122,7 +133,7 @@ wait_for_reboot() {
   done
 }
 
-echo "=== [1/7] 노드 준비: 메모리 cgroup (${NODES[*]}) ==="
+echo "=== [1/8] 노드 준비: 메모리 cgroup (${NODES[*]}) ==="
 failed_nodes=""
 manual_reboot_nodes=""
 rebooting_nodes=()
@@ -152,7 +163,7 @@ if [ "${#rebooting_nodes[@]}" -gt 0 ]; then
   wait_for_reboot "$NODE_REBOOT_TIMEOUT" "${rebooting_nodes[@]}"
 fi
 
-echo "=== [2/7] 사전 점검 (${NODES[*]}) ==="
+echo "=== [2/8] 사전 점검 (${NODES[*]}) ==="
 NODE_NAMES=()
 failed_nodes=""
 for node in "${NODES[@]}"; do
@@ -176,7 +187,7 @@ if [ -n "$duplicated_names" ]; then
   exit 1
 fi
 
-echo "=== [3/7] 마스터 노드 구성 ($MASTER_NODE) ==="
+echo "=== [3/8] 마스터 노드 구성 ($MASTER_NODE) ==="
 master_result="$(send_command "$MASTER_NODE" "$COMMANDS_DIR/config-master.sh" "$K3S_VERSION")"
 K3S_URL="$(result_value K3S_URL "$master_result")"
 K3S_TOKEN="$(result_value K3S_TOKEN "$master_result")"
@@ -190,7 +201,7 @@ echo "K3S_URL=$K3S_URL"
 echo "K3S_VERSION=$K3S_VERSION"
 echo "K3S_TOKEN=(출력 생략)"
 
-echo "=== [4/7] 워커 노드 구성 (${WORKERS[*]}) ==="
+echo "=== [4/8] 워커 노드 구성 (${WORKERS[*]}) ==="
 worker_pids=()
 for node in "${WORKERS[@]}"; do
   send_command "$node" "$COMMANDS_DIR/config-worker.sh" "$K3S_URL" "$K3S_TOKEN" "$K3S_VERSION" &
@@ -207,18 +218,38 @@ if [ -n "$failed_nodes" ]; then
   exit 1
 fi
 
-echo "=== [5/7] 노드 등록 대기 ==="
+echo "=== [5/8] 노드 등록 대기 ==="
 # CNI 를 설치하기 전이라 노드는 NotReady 가 정상이다. 여기서는 클러스터에 등록됐는지만 본다.
 wait_for_nodes registered "$NODE_REGISTER_TIMEOUT"
 
-echo "=== [6/7] Cilium 설치 ==="
+echo "=== [6/8] Cilium 설치 ==="
 api_endpoint="${K3S_URL#https://}"
 send_command "$MASTER_NODE" "$COMMANDS_DIR/config-cilium.sh" \
   "${api_endpoint%:*}" "${api_endpoint##*:}" "$CILIUM_VERSION"
 
-echo "=== [7/7] 노드 Ready 대기·검증 ==="
+echo "=== [7/8] 노드 Ready 대기·검증 ==="
 wait_for_nodes ready "$NODE_READY_TIMEOUT"
 send_command "$MASTER_NODE" "$COMMANDS_DIR/verify-cilium.sh"
+
+echo "=== [8/8] Oh My Zsh 셋업 (${NODES[*]}) ==="
+# root 가 아니라 접속 계정의 홈에 설치해야 하므로 -u 로 보낸다.
+# 셋업 스크립트는 로그를 stdout 으로 내므로 노드 이름을 여기서 붙인다. (stderr 에는 send-command.sh 가 붙인다)
+ohmyzsh_pids=()
+for node in "${NODES[@]}"; do
+  send_command -u "$node" "$OHMYZSH_SCRIPT" | prefix_with "$node" &
+  ohmyzsh_pids+=("$!")
+done
+failed_nodes=""
+for index in "${!NODES[@]}"; do
+  if ! wait "${ohmyzsh_pids[$index]}"; then
+    failed_nodes="$failed_nodes ${NODES[$index]}"
+  fi
+done
+if [ -n "$failed_nodes" ]; then
+  echo "클러스터 구성은 끝났지만 Oh My Zsh 셋업에 실패한 노드:$failed_nodes"
+  echo "원인을 고친 뒤 다시 실행하면 이미 된 단계는 건너뛰고 이어서 진행합니다."
+  exit 1
+fi
 
 echo ""
 echo "=== 클러스터 구성 완료 ==="
