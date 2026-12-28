@@ -1,6 +1,6 @@
 # k3s + Cilium 클러스터 구성 (Ansible)
 
-`setup-k3s-cluster.sh` + `commands/*.sh` 를 Ansible 로 옮긴 구성이다. 기능은 동일하다.
+`../bash/` 의 `setup-k3s-cluster.sh` + `commands/*.sh` 를 Ansible 로 옮긴 구성이다. 기능은 동일하다.
 
 ## 구조
 
@@ -38,14 +38,14 @@ pip install ansible kubernetes
 # Cilium helm chart 를 쓰기 위한 collection
 ansible-galaxy collection install kubernetes.core
 
-# 인벤토리 복사·수정 (inventory.yml 은 .gitignore 에 올릴 것)
+# 인벤토리 복사·수정 (inventory.yml 은 git 에 올라가지 않는다)
 cp inventory.example.yml inventory.yml
 ```
 
 ## 실행
 
 ```bash
-cd ubuntu/ansible
+cd homelab/k3s/ansible
 
 # 연결 테스트
 ansible -m ping k3s_cluster
@@ -73,5 +73,4 @@ ansible-playbook site.yml -e k3s_version=v1.36.7+k3s1 -e auto_reboot=false
 ## 한계·TODO
 
 - `cilium connectivity test` 는 포함하지 않았다. 필요 시 `cilium` role 끝에 추가.
-- `inventory.yml` 을 `.gitignore` 에 명시할 것.
 - SSH 설정이 복잡한 환경이라면 `inventory.yml` 의 `ansible_ssh_common_args` 로 proxy/jump 설정을 넣는다.

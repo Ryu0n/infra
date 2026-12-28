@@ -9,7 +9,7 @@
 | `send-command.sh` | 스크립트 하나를 노드로 보내 root 로 실행한다 |
 | `commands/` | 노드에서 실행되는 구성·조회 스크립트 |
 | `cluster.env.example` | 노드·SSH·버전 설정 예시 |
-| `setup-ohmyzsh.sh` | Ubuntu/WSL 용 Oh My Zsh 셋업. 클러스터 구성과는 별개이며 셋업할 장비에서 직접 실행한다 |
+| `../../setup/setup-ohmyzsh.sh` | Ubuntu/WSL 용 Oh My Zsh 셋업. 클러스터 구성과는 별개이며 셋업할 장비에서 직접 실행한다 |
 
 ## 사전 준비
 
