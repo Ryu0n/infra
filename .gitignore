@@ -1,3 +1,4 @@
 cluster.env
 homelab/k3s/ansible/inventory.yml
 homelab/k3s/ansible/.venv/
+.env

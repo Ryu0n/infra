@@ -1,0 +1,13 @@
+runners:
+  runnerSampleRepository1:
+    name: runner-sample-repository1
+    repository: SampleOrganization/sample-repository1
+    repoName: sample-repository1
+    labels:
+      - sample-repository1
+  runnerSampleRepository2:
+    name: runner-sample-repository2
+    repository: SampleOrganization/sample-repository2
+    repoName: sample-repository2
+    labels:
+      - sample-repository2

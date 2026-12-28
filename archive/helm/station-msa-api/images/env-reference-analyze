@@ -1,0 +1,1 @@
+${AWS_ACCOUNT_ID}.dkr.ecr.ap-northeast-2.amazonaws.com/env_reference_analyze:${ENV_REFERENCE_ANALYZE_IMAGE_TAG}

@@ -1,0 +1,1 @@
+${AWS_ACCOUNT_ID}.dkr.ecr.ap-northeast-2.amazonaws.com/container_lyric_gen:${CONTAINER_LYRIC_GEN_IMAGE_TAG}
