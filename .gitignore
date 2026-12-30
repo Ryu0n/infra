@@ -2,3 +2,9 @@ cluster.env
 homelab/k3s/ansible/inventory.yml
 homelab/k3s/ansible/.venv/
 .env
+
+# k8s Day-1 플랫폼 — 평문 secret 은 올리지 않는다
+# SealedSecret 으로 암호화한 파일만 커밋할 것
+*.kubeconfig
+kubeconfig
+homelab/k8s/platform/cloudflared/tunnel-token-plain.txt

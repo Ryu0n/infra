@@ -1,0 +1,8 @@
+# deep-learner stg 이미지 태그 파일.
+#
+# CI(GitHub Actions)가 deep.learner 저장소 main 에 push 될 때 자동으로 이 파일을 수정한다.
+# 직접 수정하지 않는다. prod 로 올릴 태그는 prod/values.yaml 을 PR 로 수정한다.
+#
+# 이 파일이 바뀌면 ArgoCD 가 deep-learner-stg Application 을 자동으로 sync 한다.
+image:
+  tag: "latest"

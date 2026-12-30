@@ -1,0 +1,28 @@
+# Cloudflare Tunnel (cloudflared) Application.
+#
+# 클러스터 내부 서비스를 공인 IP·포트 개방 없이 외부에 노출한다.
+# 각 앱은 <앱이름>.<루트도메인> 서브도메인으로 접근한다.
+#
+# 사전 준비:
+#   - Cloudflare Tunnel 토큰 발급 → README.md 의 "Cloudflare Tunnel 설정" 참고
+#   - 토큰을 SealedSecret 으로 암호화해 platform/cloudflared/tunnel-token.yaml 에 커밋
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cloudflared
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Ryu0n/infra.git
+    targetRevision: main
+    path: homelab/k8s/platform/cloudflared/manifests
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cloudflared
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

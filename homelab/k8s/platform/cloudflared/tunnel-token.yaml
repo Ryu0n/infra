@@ -1,0 +1,34 @@
+# cloudflared 터널 토큰 SealedSecret.
+#
+# 이 파일은 kubeseal 로 암호화된 값만 담는다. 평문 토큰은 git 에 올라가지 않는다.
+#
+# 암호화 절차:
+#   1. Cloudflare 대시보드에서 Tunnel 을 만들고 토큰을 발급받는다.
+#   2. 아래 명령으로 SealedSecret 을 생성한다.
+#
+#      kubectl create secret generic cloudflared-tunnel-token \
+#        --namespace cloudflared \
+#        --from-literal=token=<Cloudflare_Tunnel_토큰> \
+#        --dry-run=client -o yaml \
+#      | kubeseal \
+#          --controller-name sealed-secrets-controller \
+#          --controller-namespace kube-system \
+#          --format yaml \
+#      > homelab/k8s/platform/cloudflared/tunnel-token.yaml
+#
+#   3. 생성된 파일을 git 에 커밋한다. 토큰 평문은 절대 커밋하지 않는다.
+#
+# 주의: 아래 encryptedData 는 placeholder 다. 실제 암호화 값으로 교체해야 한다.
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: cloudflared-tunnel-token
+  namespace: cloudflared
+spec:
+  encryptedData:
+    # kubeseal 로 암호화한 실제 값으로 교체할 것
+    token: <FILL_ME_WITH_KUBESEAL_OUTPUT>
+  template:
+    metadata:
+      name: cloudflared-tunnel-token
+      namespace: cloudflared

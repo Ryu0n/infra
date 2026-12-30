@@ -1,0 +1,9 @@
+# Helm chart 메타데이터 템플릿.
+# <APP_SLUG>, <APP_DESCRIPTION> 를 실제 값으로 치환한다.
+apiVersion: v2
+name: <APP_SLUG>
+description: <APP_DESCRIPTION>
+type: application
+# 앱 버전은 Helm chart 버전과 분리. 이미지 태그는 values.yaml 에서 관리한다.
+version: 0.1.0
+appVersion: "0.1.0"

@@ -1,0 +1,48 @@
+# deep-learner stg Application.
+#
+# deep.learner 앱 저장소 main push → CI 가 stg/values.yaml 의 image.tag 를 bump →
+# ArgoCD 가 이 Application 을 감지해 deep-learner-stg 네임스페이스에 배포한다.
+#
+# ArgoCD multiple sources 를 사용한다:
+#   source[0]: 앱 저장소의 Helm chart (chart 경로)
+#   source[1]: infra 저장소의 stg values override (stg/values.yaml)
+#
+# 서브도메인: stg.deep-learner.<루트도메인>  (Cloudflare Tunnel 에서 라우팅)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: deep-learner-stg
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    # source[0]: 앱 저장소의 Helm chart
+    - repoURL: https://github.com/Ryu0n/deep.learner.git
+      targetRevision: main
+      path: chart
+      helm:
+        # source[1] 의 valueFiles 를 $values 변수로 참조한다.
+        valueFiles:
+          - $values/homelab/k8s/apps/deep-learner/stg/values.yaml
+        # 공통 override (환경·아키텍처·이미지 pull secret)
+        values: |
+          env: stg
+          nodeSelector:
+            kubernetes.io/arch: arm64
+          imagePullSecrets:
+            - name: ghcr-pull-secret
+          image:
+            repository: ghcr.io/ryu0n/deep.learner
+    # source[1]: infra 저장소 (values override 를 $values 로 노출)
+    - repoURL: https://github.com/Ryu0n/infra.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: deep-learner-stg
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

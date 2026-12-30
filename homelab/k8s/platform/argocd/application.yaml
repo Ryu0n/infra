@@ -1,0 +1,40 @@
+# ArgoCD 자체를 ArgoCD 가 관리하는 Application.
+#
+# app-of-apps 가 이 파일을 감지해 ArgoCD 를 Helm 으로 설치·업그레이드한다.
+# 처음 bootstrap 시에는 ArgoCD 를 먼저 직접 설치한 뒤 app-of-apps 를 적용해야 한다.
+# (이후 버전 업그레이드는 values.yaml 의 targetRevision 만 올리면 된다)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://argoproj.github.io/argo-helm
+    chart: argo-cd
+    # 버전을 올리려면 이 값을 수정하고 git push 한다.
+    targetRevision: "7.8.26"
+    helm:
+      valuesObject:
+        # ArgoCD 서버는 클러스터 내부에서만 접근한다. 외부 노출은 cloudflared 가 담당.
+        server:
+          service:
+            type: ClusterIP
+        # Dex (SSO) 는 사용하지 않는다.
+        dex:
+          enabled: false
+        # Helm chart 에서 관리하는 configmap 으로 설정을 덮어쓸 수 있도록 한다.
+        configs:
+          params:
+            # HTTP/HTTPS 혼용 접근 허용 (Cloudflare Tunnel 종단이 HTTP 로 들어올 수 있음)
+            server.insecure: "true"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

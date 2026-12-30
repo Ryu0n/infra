@@ -1,0 +1,45 @@
+# cloudflared Deployment.
+#
+# Cloudflare Tunnel 클라이언트를 k3s 에 배포한다.
+# 터널 설정(ingress rules)은 Cloudflare 대시보드에서 관리하고,
+# 여기서는 토큰으로 터널에 접속하는 프로세스만 띄운다.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudflared
+  namespace: cloudflared
+spec:
+  # 가용성을 위해 2개 복제. 터널 연결이 끊기지 않도록 한다.
+  replicas: 2
+  selector:
+    matchLabels:
+      app: cloudflared
+  template:
+    metadata:
+      labels:
+        app: cloudflared
+    spec:
+      containers:
+        - name: cloudflared
+          image: cloudflare/cloudflared:latest
+          args:
+            - tunnel
+            - --no-autoupdate
+            - run
+          env:
+            - name: TUNNEL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  # tunnel-token.yaml(SealedSecret) 이 복호화되어 생성하는 Secret
+                  name: cloudflared-tunnel-token
+                  key: token
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+      # ARM64 노드에만 스케줄 (홈랩 단일 노드 전제)
+      nodeSelector:
+        kubernetes.io/arch: arm64

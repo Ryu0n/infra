@@ -1,0 +1,27 @@
+# sealed-secrets 컨트롤러 Application.
+#
+# SealedSecret 리소스를 클러스터 내부 키로 복호화해 Secret 을 생성한다.
+# 평문 Secret 은 git 에 올리지 않고 SealedSecret 만 커밋한다.
+# → 암호화 방법: homelab/k8s/README.md 의 "비밀값 관리" 참고
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sealed-secrets
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://bitnami-labs.github.io/sealed-secrets
+    chart: sealed-secrets
+    targetRevision: "2.17.3"
+    helm:
+      valuesObject:
+        # 컨트롤러 이름을 고정해 kubeseal 의 기본값(sealed-secrets-controller)과 맞춘다.
+        fullnameOverride: sealed-secrets-controller
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

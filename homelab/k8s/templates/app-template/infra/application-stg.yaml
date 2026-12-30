@@ -1,0 +1,46 @@
+# <APP_SLUG> stg Application 템플릿.
+#
+# 복사·치환 절차:
+#   1. 이 파일을 homelab/k8s/apps/<APP_SLUG>/application-stg.yaml 로 복사한다.
+#   2. 아래 <APP_SLUG>, <APP_REPO_URL>, <ROOT_DOMAIN> 을 실제 값으로 치환한다.
+#   3. git push 하면 app-of-apps 가 이 Application 을 감지해 배포를 시작한다.
+#
+# 치환 목록:
+#   <APP_SLUG>      - 앱 슬러그 (kebab-case, DNS-1123 준수. 예: my-app)
+#   <APP_REPO_URL>  - 앱 저장소 URL (예: https://github.com/ryu0n/my-app.git)
+#   <ROOT_DOMAIN>   - 루트 도메인 (예: example.com)
+#   <INFRA_REPO_URL>- infra 저장소 URL (예: https://github.com/Ryu0n/infra.git)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: <APP_SLUG>-stg
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: <APP_REPO_URL>
+      targetRevision: main
+      path: chart
+      helm:
+        valueFiles:
+          - $values/homelab/k8s/apps/<APP_SLUG>/stg/values.yaml
+        values: |
+          env: stg
+          nodeSelector:
+            kubernetes.io/arch: arm64
+          imagePullSecrets:
+            - name: ghcr-pull-secret
+          image:
+            repository: ghcr.io/ryu0n/<APP_SLUG>
+    - repoURL: <INFRA_REPO_URL>
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: <APP_SLUG>-stg
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

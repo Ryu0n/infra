@@ -1,0 +1,9 @@
+# deep-learner prod 이미지 태그 파일.
+#
+# stg 에서 검증한 태그를 여기에 반영해 PR 을 올린다. PR 이 머지되면
+# ArgoCD 가 deep-learner-prod Application 을 자동으로 sync 한다.
+#
+# CI 는 이 파일을 직접 수정하지 않는다.
+# 절차: stg 태그 확인 → 이 파일에서 image.tag 수정 → PR 생성 → 리뷰·머지
+image:
+  tag: "latest"

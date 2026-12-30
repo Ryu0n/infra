@@ -1,0 +1,37 @@
+# Helm chart 기본 values 템플릿.
+# infra 저장소의 stg/values.yaml, prod/values.yaml 이 image.tag 를 override 한다.
+# 여기의 값은 fallback 으로만 쓰인다.
+
+# 이미지 설정 — infra 저장소 values 가 tag 를 override 한다.
+image:
+  repository: ghcr.io/<GITHUB_ORG>/<APP_SLUG>
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+# 복제 수
+replicaCount: 1
+
+# 서비스 설정
+service:
+  type: ClusterIP
+  port: 80
+  # 앱이 실제로 listen 하는 포트
+  targetPort: 8080
+
+# 환경 식별 (stg / prod)
+env: stg
+
+# GHCR pull 자격 (SealedSecret 으로 생성)
+imagePullSecrets: []
+
+# 노드 선택 — infra 저장소 override 로 ARM64 고정
+nodeSelector: {}
+
+# 리소스 제한 — 앱에 맞게 조정
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
