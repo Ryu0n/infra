@@ -9,7 +9,7 @@
 | `send-command.sh` | 스크립트 하나를 노드로 보내 root 로 실행한다 |
 | `commands/` | 노드에서 실행되는 구성·조회 스크립트 |
 | `cluster.env.example` | 노드·SSH·버전 설정 예시 |
-| `../../setup/setup-ohmyzsh.sh` | Ubuntu/WSL 용 Oh My Zsh 셋업. `[8/8]` 단계가 각 노드에서 실행하며, 셋업할 장비에서 직접 실행해도 된다 |
+| `../../node/bash/setup-ohmyzsh.sh` | Ubuntu/WSL 용 Oh My Zsh 셋업. `[8/8]` 단계가 각 노드에서 실행하며, 셋업할 장비에서 직접 실행해도 된다 |
 
 ## 사전 준비
 
@@ -116,7 +116,7 @@ done
 | `[5/8]` 노드 등록 대기 | 마스터 폴링 | `commands/get-nodes.sh` |
 | `[6/8]` Cilium 설치 | 마스터 | `commands/config-cilium.sh` |
 | `[7/8]` Ready 대기·검증 | 마스터 폴링 | `commands/get-nodes.sh`, `commands/verify-cilium.sh` |
-| `[8/8]` Oh My Zsh 셋업 | 모든 노드 (병렬) | `../../setup/setup-ohmyzsh.sh` |
+| `[8/8]` Oh My Zsh 셋업 | 모든 노드 (병렬) | `../../node/bash/setup-ohmyzsh.sh` |
 
 - 중간에 실패하면 원인을 고친 뒤 처음부터 다시 실행하면 된다. 구성 스크립트는 다시 실행해도 안전하다.
 - 같은 이름의 환경변수가 있으면 `cluster.env` 보다 우선한다. 예) `WORKER_NODES="berry-1" ./setup-k3s-cluster.sh`
@@ -135,7 +135,7 @@ done
 ```bash
 ./send-command.sh [-t 초] [-u] <노드> <스크립트> [스크립트 인자...]
 ./send-command.sh berry-0 commands/get-nodes.sh
-./send-command.sh -u berry-0 ../../setup/setup-ohmyzsh.sh
+./send-command.sh -u berry-0 ../../node/bash/setup-ohmyzsh.sh
 ```
 
 스크립트 전체가 노드에 도착해 sha256 이 일치할 때만 실행한다. 제한 시간(`-t`)의 기본값은 900초다.

@@ -15,7 +15,7 @@ ansible/
     ├── k3s_server/                # config-master.sh
     ├── k3s_agent/                 # config-worker.sh
     ├── cilium/                    # config-cilium.sh + verify-cilium.sh
-    └── ohmyzsh/                   # ../../setup/setup-ohmyzsh.sh 를 접속 계정으로 실행
+    └── ohmyzsh/                   # ../../node/bash/setup-ohmyzsh.sh 를 접속 계정으로 실행
 ```
 
 bash 버전의 phase 와 매핑:

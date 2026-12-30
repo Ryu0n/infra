@@ -8,7 +8,7 @@
 #   [5/8] 노드 등록 대기     마스터 폴링   commands/get-nodes.sh
 #   [6/8] Cilium 설치        마스터        commands/config-cilium.sh
 #   [7/8] Ready 대기·검증    마스터 폴링   commands/get-nodes.sh, commands/verify-cilium.sh
-#   [8/8] Oh My Zsh 셋업     모든 노드     ../../setup/setup-ohmyzsh.sh  병렬. root 가 아닌 접속 계정으로 실행한다
+#   [8/8] Oh My Zsh 셋업     모든 노드     ../../node/bash/setup-ohmyzsh.sh  병렬. root 가 아닌 접속 계정으로 실행한다
 #
 # 노드·SSH·버전은 cluster.env 에서 설정한다. (cluster.env.example 을 복사해 만들며 git 에는 올리지 않는다)
 # 중간에 실패하면 원인을 고친 뒤 처음부터 다시 실행하면 된다.
@@ -19,8 +19,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 COMMANDS_DIR="$SCRIPT_DIR/commands"
 CONFIG_FILE="$SCRIPT_DIR/cluster.env"
-# 클러스터 구성과 별개로 장비에서 직접 실행할 수도 있는 스크립트라 commands/ 가 아닌 homelab/setup/ 에 있다.
-OHMYZSH_SCRIPT="$SCRIPT_DIR/../../setup/setup-ohmyzsh.sh"
+# 클러스터 구성과 별개로 장비에서 직접 실행할 수도 있는 스크립트라 commands/ 가 아닌 homelab/node/bash/ 에 있다.
+OHMYZSH_SCRIPT="$SCRIPT_DIR/../../node/bash/setup-ohmyzsh.sh"
 
 if [ "$#" -gt 0 ]; then
   echo "사용법: $(basename "$0")   (인자 없음. 설정은 cluster.env 또는 환경변수로 한다)"

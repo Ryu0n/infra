@@ -1,6 +1,6 @@
 ---
 # 접속 계정(ansible_user)에 Oh My Zsh 를 셋업한다. setup-k3s-cluster.sh 의 [8/8] 대응
-# bash 버전과 같은 스크립트(homelab/setup/setup-ohmyzsh.sh)를 그대로 실행한다.
+# bash 버전과 같은 스크립트(homelab/node/bash/setup-ohmyzsh.sh)를 그대로 실행한다.
 # 이미 된 항목은 스크립트가 건너뛰고, 바꾼 것이 없으면 마지막 줄에 OHMYZSH=unchanged 를 낸다.
 
 # 스크립트도 없는 패키지를 sudo apt 로 설치하지만, become 비밀번호(-K)를 쓰는 환경에서는
@@ -18,7 +18,7 @@
 # root 의 홈이 아니라 접속 계정의 홈에 설치해야 하므로 become 을 끈다.
 - name: Oh My Zsh 셋업 (이미 된 항목은 건너뜀)
   ansible.builtin.script:
-    cmd: "{{ (playbook_dir + '/../../setup/setup-ohmyzsh.sh') | quote }}"
+    cmd: "{{ (playbook_dir + '/../../node/bash/setup-ohmyzsh.sh') | quote }}"
   become: false
   register: ohmyzsh_setup
   changed_when: "'OHMYZSH=unchanged' not in ohmyzsh_setup.stdout"

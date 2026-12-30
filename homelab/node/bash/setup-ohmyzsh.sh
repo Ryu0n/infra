@@ -1,5 +1,5 @@
 #!/bin/bash
-# Ubuntu / WSL 용 Oh My Zsh 셋업. macos/setup/setup-ohmyzsh.sh 의 GNU sed 버전이다.
+# Ubuntu / WSL 용 Oh My Zsh 셋업. workstation/bash/setup-ohmyzsh.sh 의 GNU sed 버전이다.
 #
 # macOS 버전과 다른 점
 #   - sed -i 를 GNU 문법으로 쓴다. (BSD 의 `sed -i ''` 는 GNU sed 에서 치환식을 파일명으로 읽어 실패한다)

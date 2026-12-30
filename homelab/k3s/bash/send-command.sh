@@ -4,7 +4,7 @@
 # 사용법: ./send-command.sh [-t 초] [-u] <노드> <스크립트> [스크립트 인자...]
 #   예) ./send-command.sh berry-0 commands/config-master.sh
 #       ./send-command.sh berry-1 commands/config-worker.sh "$K3S_URL" "$K3S_TOKEN"
-#       ./send-command.sh -u berry-0 ../../setup/setup-ohmyzsh.sh
+#       ./send-command.sh -u berry-0 ../../node/bash/setup-ohmyzsh.sh
 #
 # - -u 를 주면 root 로 올리지 않고 접속 계정 그대로 실행한다. (계정의 홈 디렉터리를 꾸미는 스크립트용)
 # - 스크립트 전체가 노드에 도착해 sha256 이 일치할 때만 실행한다. (일부만 전송된 채 실행되지 않는다)
