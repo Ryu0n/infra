@@ -9,7 +9,7 @@ ArgoCD → sealed-secrets → Cloudflare Tunnel 순으로 구성되며, 이후 �
 | `platform/argocd/` | ArgoCD 자체 Application (Helm) |
 | `platform/sealed-secrets/` | sealed-secrets 컨트롤러 Application |
 | `platform/cloudflared/` | Cloudflare Tunnel 클라이언트 Application |
-| `platform/ghcr-pull-secret.yaml` | GHCR pull 자격 SealedSecret 예시 |
+| `platform/ghcr-pull-secret.example.yaml` | GHCR pull 자격 SealedSecret 예시 |
 | `apps/<앱이름>/` | 앱 ArgoCD Application(stg/prod) + values override + SealedSecret |
 | `scripts/bump-image-tag.sh` | CI 가 stg values 에 image.tag 를 bump 하는 스크립트 |
 | `templates/app-template/` | 새 앱 추가 시 복사할 템플릿 |
@@ -124,7 +124,7 @@ kubectl create secret generic cloudflared-tunnel-token \
     --controller-name sealed-secrets-controller \
     --controller-namespace kube-system \
     --format yaml \
-> homelab/k8s/platform/cloudflared/tunnel-token.yaml
+> homelab/k8s/platform/cloudflared/tunnel-token.example.yaml
 ```
 
 ### 3. Public Hostname 설정
@@ -168,6 +168,7 @@ kubectl create secret docker-registry ghcr-pull-secret \
 ```
 
 stg 와 prod 네임스페이스 각각에 대해 실행하고, `---` 구분자로 한 파일에 이어 붙인다.
+파일명은 `.example.yaml` 가 아닌 `.yaml` 로 둬야 ArgoCD 가 scan 한다 (`app-of-apps.yaml` 의 `exclude` 참고).
 
 ## 앱 저장소 CI 자격 설정
 
@@ -212,7 +213,7 @@ cp homelab/k8s/templates/app-template/infra/stg-values.yaml \
 cp homelab/k8s/templates/app-template/infra/prod-values.yaml \
    homelab/k8s/apps/${APP_SLUG}/prod/values.yaml
 cp homelab/k8s/templates/app-template/infra/ghcr-pull-secret.yaml \
-   homelab/k8s/apps/${APP_SLUG}/ghcr-pull-secret.yaml
+   homelab/k8s/apps/${APP_SLUG}/ghcr-pull-secret.example.yaml
 
 # 3. 치환
 sed -i "s|<APP_SLUG>|${APP_SLUG}|g" homelab/k8s/apps/${APP_SLUG}/application-stg.yaml
@@ -221,11 +222,11 @@ sed -i "s|<APP_REPO_URL>|${APP_REPO_URL}|g" homelab/k8s/apps/${APP_SLUG}/applica
 sed -i "s|<APP_REPO_URL>|${APP_REPO_URL}|g" homelab/k8s/apps/${APP_SLUG}/application-prod.yaml
 sed -i "s|<INFRA_REPO_URL>|${INFRA_REPO_URL}|g" homelab/k8s/apps/${APP_SLUG}/application-stg.yaml
 sed -i "s|<INFRA_REPO_URL>|${INFRA_REPO_URL}|g" homelab/k8s/apps/${APP_SLUG}/application-prod.yaml
-sed -i "s|<APP_SLUG>|${APP_SLUG}|g" homelab/k8s/apps/${APP_SLUG}/ghcr-pull-secret.yaml
+sed -i "s|<APP_SLUG>|${APP_SLUG}|g" homelab/k8s/apps/${APP_SLUG}/ghcr-pull-secret.example.yaml
 
 # 4. GHCR pull SealedSecret 생성 (위 "GHCR pull 자격 SealedSecret 생성" 참고)
-# kubeseal 명령을 stg, prod 네임스페이스 각각 실행해
-# homelab/k8s/apps/${APP_SLUG}/ghcr-pull-secret.yaml 의 placeholder 를 채운다.
+# kubeseal 명령을 stg, prod 네임스페이스 각각 실행해 실제 SealedSecret 을 만든 뒤
+# homelab/k8s/apps/${APP_SLUG}/ghcr-pull-secret.yaml (.example 제거) 로 저장한다.
 
 # 5. git push → ArgoCD 가 자동으로 Application 을 감지해 배포
 git add homelab/k8s/apps/${APP_SLUG}

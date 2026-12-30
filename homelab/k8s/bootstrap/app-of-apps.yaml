@@ -20,8 +20,11 @@ spec:
     path: homelab/k8s
     directory:
       recurse: true
-      # 뿌리 자신(app-of-apps.yaml)이 다시 처리되지 않도록 제외한다.
-      exclude: 'bootstrap/**'
+      # 다음을 제외한다:
+      # - bootstrap/**     뿌리 자신(app-of-apps.yaml)이 재처리되지 않도록
+      # - templates/**     새 앱 추가용 placeholder 파일 (실제 적용 대상 아님)
+      # - **/*.example.yaml  kubeseal·토큰 등 사용자가 채운 뒤 .example 을 떼고 커밋해야 하는 파일
+      exclude: '{bootstrap/**,templates/**,**/*.example.yaml}'
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
