@@ -2,7 +2,7 @@
 #
 # prod 배포 절차:
 #   1. stg 에서 충분히 검증한 이미지 태그를 확인한다 (ArgoCD UI 의 deep-learner-stg).
-#   2. 이 저장소에서 prod/values.yaml 의 image.tag 를 올리는 PR 을 만든다.
+#   2. 이 저장소에서 apps/deep-learner/prod/values.yaml 의 image.tag 를 올리는 PR 을 만든다.
 #   3. PR 머지 후 ArgoCD 가 deep-learner-prod 네임스페이스에 배포한다.
 #
 # CI 는 prod/values.yaml 을 직접 수정하지 않는다. 반드시 PR 머지를 거친다.
@@ -16,22 +16,12 @@ metadata:
 spec:
   project: default
   sources:
-    # source[0]: 앱 저장소의 Helm chart
-    - repoURL: https://github.com/Ryu0n/deep.learner.git
+    - repoURL: https://github.com/Ryu0n/infra.git
       targetRevision: main
-      path: chart
+      path: homelab/k8s/charts/deep-learner
       helm:
         valueFiles:
           - $values/homelab/k8s/apps/deep-learner/prod/values.yaml
-        values: |
-          env: prod
-          nodeSelector:
-            kubernetes.io/arch: arm64
-          imagePullSecrets:
-            - name: ghcr-pull-secret
-          image:
-            repository: ghcr.io/ryu0n/deep.learner
-    # source[1]: infra 저장소 values override
     - repoURL: https://github.com/Ryu0n/infra.git
       targetRevision: main
       ref: values
@@ -39,8 +29,6 @@ spec:
     server: https://kubernetes.default.svc
     namespace: deep-learner-prod
   syncPolicy:
-    # prod 도 git 이 바뀌면 자동 sync. CI 가 prod values 를 건드리지 않으므로
-    # "자동 반영 = PR 머지 후" 가 보장된다.
     automated:
       prune: true
       selfHeal: true

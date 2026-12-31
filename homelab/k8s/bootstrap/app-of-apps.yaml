@@ -23,8 +23,10 @@ spec:
       # 다음을 제외한다:
       # - bootstrap/**     뿌리 자신(app-of-apps.yaml)이 재처리되지 않도록
       # - templates/**     새 앱 추가용 placeholder 파일 (실제 적용 대상 아님)
+      # - charts/**        Helm chart 파일(Chart.yaml, values.yaml, templates/*)
+      #                    은 Application 이 helm 으로 렌더링해야지 그 자체로 apply 되면 안 된다.
       # - **/*.example.yaml  kubeseal·토큰 등 사용자가 채운 뒤 .example 을 떼고 커밋해야 하는 파일
-      exclude: '{bootstrap/**,templates/**,**/*.example.yaml}'
+      exclude: '{bootstrap/**,templates/**,charts/**,**/*.example.yaml}'
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd

@@ -10,9 +10,13 @@ ArgoCD → sealed-secrets → Cloudflare Tunnel 순으로 구성되며, 이후 �
 | `platform/sealed-secrets/` | sealed-secrets 컨트롤러 Application |
 | `platform/cloudflared/` | Cloudflare Tunnel 클라이언트 Application |
 | `platform/ghcr-pull-secret.example.yaml` | GHCR pull 자격 SealedSecret 예시 |
+| `charts/<앱이름>/` | 앱별 Helm chart (앱 저장소에는 비즈니스 로직만 둔다) |
 | `apps/<앱이름>/` | 앱 ArgoCD Application(stg/prod) + values override + SealedSecret |
 | `scripts/bump-image-tag.sh` | CI 가 stg values 에 image.tag 를 bump 하는 스크립트 |
-| `templates/app-template/` | 새 앱 추가 시 복사할 템플릿 |
+| `templates/app-template/` | 새 앱 추가 시 복사할 템플릿 (chart + infra Application + 앱 저장소 workflow) |
+
+Helm chart 는 앱 저장소가 아닌 **이 infra 저장소** 에 둔다. 앱 저장소는 비즈니스 코드와 Dockerfile 만 둔다.
+ArgoCD Application 은 multi-source 로 같은 infra 레포를 두 번 참조한다 — 하나는 chart, 하나는 values 공급원(`ref: values`).
 
 ## 1단계: ArgoCD 설치
 
@@ -193,17 +197,37 @@ stg 와 prod 네임스페이스 각각에 대해 실행하고, `---` 구분자�
 
 새 앱을 플랫폼에 추가할 때 복사할 절차다. 앱 슬러그는 kebab-case, DNS-1123 형식이어야 한다 (예: `my-new-app`).
 
-### infra 저장소 측 (이 저장소)
+### infra 저장소 측 (이 저장소) — chart + Application + values
 
 ```bash
 APP_SLUG="my-new-app"
-APP_REPO_URL="https://github.com/ryu0n/my-new-app.git"
+GITHUB_ORG="ryu0n"
 INFRA_REPO_URL="https://github.com/Ryu0n/infra.git"
+APP_DESCRIPTION="my-new-app 앱 chart"
 
-# 1. 앱 디렉터리 생성
+# 1. chart 디렉터리 생성 + 템플릿 복사
+mkdir -p homelab/k8s/charts/${APP_SLUG}/templates
+cp homelab/k8s/templates/app-template/chart/Chart.yaml \
+   homelab/k8s/charts/${APP_SLUG}/Chart.yaml
+cp homelab/k8s/templates/app-template/chart/values.yaml \
+   homelab/k8s/charts/${APP_SLUG}/values.yaml
+cp homelab/k8s/templates/app-template/chart/templates/_helpers.tpl \
+   homelab/k8s/charts/${APP_SLUG}/templates/_helpers.tpl
+cp homelab/k8s/templates/app-template/chart/templates/deployment.yaml \
+   homelab/k8s/charts/${APP_SLUG}/templates/deployment.yaml
+cp homelab/k8s/templates/app-template/chart/templates/service.yaml \
+   homelab/k8s/charts/${APP_SLUG}/templates/service.yaml
+
+# 2. chart 안의 placeholder 치환
+find homelab/k8s/charts/${APP_SLUG} -type f -exec \
+  sed -i "s|<APP_SLUG>|${APP_SLUG}|g" {} \;
+sed -i "s|<GITHUB_ORG>|${GITHUB_ORG}|g" \
+  homelab/k8s/charts/${APP_SLUG}/values.yaml
+sed -i "s|<APP_DESCRIPTION>|${APP_DESCRIPTION}|g" \
+  homelab/k8s/charts/${APP_SLUG}/Chart.yaml
+
+# 3. Application + stg/prod values 디렉터리 생성
 mkdir -p homelab/k8s/apps/${APP_SLUG}/{stg,prod}
-
-# 2. 템플릿 복사
 cp homelab/k8s/templates/app-template/infra/application-stg.yaml \
    homelab/k8s/apps/${APP_SLUG}/application-stg.yaml
 cp homelab/k8s/templates/app-template/infra/application-prod.yaml \
@@ -215,45 +239,39 @@ cp homelab/k8s/templates/app-template/infra/prod-values.yaml \
 cp homelab/k8s/templates/app-template/infra/ghcr-pull-secret.yaml \
    homelab/k8s/apps/${APP_SLUG}/ghcr-pull-secret.example.yaml
 
-# 3. 치환
+# 4. Application + ghcr-pull-secret placeholder 치환
 sed -i "s|<APP_SLUG>|${APP_SLUG}|g" homelab/k8s/apps/${APP_SLUG}/application-stg.yaml
 sed -i "s|<APP_SLUG>|${APP_SLUG}|g" homelab/k8s/apps/${APP_SLUG}/application-prod.yaml
-sed -i "s|<APP_REPO_URL>|${APP_REPO_URL}|g" homelab/k8s/apps/${APP_SLUG}/application-stg.yaml
-sed -i "s|<APP_REPO_URL>|${APP_REPO_URL}|g" homelab/k8s/apps/${APP_SLUG}/application-prod.yaml
 sed -i "s|<INFRA_REPO_URL>|${INFRA_REPO_URL}|g" homelab/k8s/apps/${APP_SLUG}/application-stg.yaml
 sed -i "s|<INFRA_REPO_URL>|${INFRA_REPO_URL}|g" homelab/k8s/apps/${APP_SLUG}/application-prod.yaml
 sed -i "s|<APP_SLUG>|${APP_SLUG}|g" homelab/k8s/apps/${APP_SLUG}/ghcr-pull-secret.example.yaml
 
-# 4. GHCR pull SealedSecret 생성 (위 "GHCR pull 자격 SealedSecret 생성" 참고)
+# 5. GHCR pull SealedSecret 생성 (위 "GHCR pull 자격 SealedSecret 생성" 참고)
 # kubeseal 명령을 stg, prod 네임스페이스 각각 실행해 실제 SealedSecret 을 만든 뒤
 # homelab/k8s/apps/${APP_SLUG}/ghcr-pull-secret.yaml (.example 제거) 로 저장한다.
 
-# 5. git push → ArgoCD 가 자동으로 Application 을 감지해 배포
-git add homelab/k8s/apps/${APP_SLUG}
-git commit -m "feat(${APP_SLUG}): ArgoCD Application 추가"
+# 6. git push → ArgoCD 가 자동으로 Application 을 감지해 배포
+git add homelab/k8s/charts/${APP_SLUG} homelab/k8s/apps/${APP_SLUG}
+git commit -m "feat(${APP_SLUG}): chart + ArgoCD Application 추가"
 git push
 ```
 
-### 앱 저장소 측
+### 앱 저장소 측 — workflow 만
+
+앱 저장소에는 비즈니스 코드와 Dockerfile 외에 **CI workflow 하나**만 둔다. chart 는 넣지 않는다.
 
 ```bash
-# 1. 템플릿 복사
+# 1. workflow 템플릿 복사
 mkdir -p .github/workflows
 cp <infra-repo>/homelab/k8s/templates/app-template/app-repo/.github/workflows/build-and-deploy.yml \
    .github/workflows/build-and-deploy.yml
 
-mkdir -p chart/templates
-cp <infra-repo>/homelab/k8s/templates/app-template/app-repo/chart/Chart.yaml chart/
-cp <infra-repo>/homelab/k8s/templates/app-template/app-repo/chart/values.yaml chart/
-cp <infra-repo>/homelab/k8s/templates/app-template/app-repo/chart/templates/deployment.yaml chart/templates/
-cp <infra-repo>/homelab/k8s/templates/app-template/app-repo/chart/templates/service.yaml chart/templates/
-cp <infra-repo>/homelab/k8s/templates/app-template/app-repo/chart/templates/_helpers.tpl chart/templates/
-
-# 2. 치환 (<APP_SLUG>, <GITHUB_ORG>, <INFRA_REPO>, <APP_DESCRIPTION> 등)
+# 2. 치환 (<APP_SLUG>, <GITHUB_ORG>, <INFRA_REPO>)
 
 # 3. INFRA_DEPLOY_TOKEN secret 설정 (위 "앱 저장소 CI 자격 설정" 참고)
 
-# 4. main 에 push → workflow 가 이미지를 빌드하고 stg 배포까지 완료
+# 4. main 에 push → workflow 가 이미지를 빌드·GHCR push 하고
+#    infra 저장소의 stg/values.yaml 을 bump 해 stg 배포까지 완료
 ```
 
 ### Cloudflare 대시보드에서 Public Hostname 추가

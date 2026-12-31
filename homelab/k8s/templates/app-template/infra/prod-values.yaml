@@ -3,5 +3,6 @@
 # 이 파일을 homelab/k8s/apps/<APP_SLUG>/prod/values.yaml 로 복사한다.
 # stg 에서 검증한 태그로 image.tag 를 올리는 PR 을 만들어 머지한다.
 # CI 는 이 파일을 직접 수정하지 않는다.
+env: prod
 image:
   tag: "latest"

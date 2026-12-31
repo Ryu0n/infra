@@ -1,0 +1,33 @@
+# deep-learner chart 기본 values.
+# apps/deep-learner/stg/values.yaml, prod/values.yaml 이 image.tag 와 env 를 override 한다.
+
+image:
+  repository: ghcr.io/ryu0n/deep.learner
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+# 환경 식별 — stg/prod values 가 override
+env: stg
+
+# GHCR pull 자격 (SealedSecret 으로 각 네임스페이스에 생성)
+imagePullSecrets:
+  - name: ghcr-pull-secret
+
+# 홈랩 ARM64 단일 노드 전제
+nodeSelector:
+  kubernetes.io/arch: arm64
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi

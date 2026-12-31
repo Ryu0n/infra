@@ -11,20 +11,12 @@ metadata:
 spec:
   project: default
   sources:
-    - repoURL: <APP_REPO_URL>
+    - repoURL: <INFRA_REPO_URL>
       targetRevision: main
-      path: chart
+      path: homelab/k8s/charts/<APP_SLUG>
       helm:
         valueFiles:
           - $values/homelab/k8s/apps/<APP_SLUG>/prod/values.yaml
-        values: |
-          env: prod
-          nodeSelector:
-            kubernetes.io/arch: arm64
-          imagePullSecrets:
-            - name: ghcr-pull-secret
-          image:
-            repository: ghcr.io/ryu0n/<APP_SLUG>
     - repoURL: <INFRA_REPO_URL>
       targetRevision: main
       ref: values

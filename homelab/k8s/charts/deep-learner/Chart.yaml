@@ -1,0 +1,8 @@
+# deep-learner Helm chart.
+# 앱별 chart 는 이 디렉터리에서 관리한다 (앱 저장소에는 비즈니스 로직만 둔다).
+apiVersion: v2
+name: deep-learner
+description: deep-learner 앱 chart
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

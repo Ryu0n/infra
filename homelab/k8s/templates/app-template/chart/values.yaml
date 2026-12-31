@@ -1,0 +1,35 @@
+# <APP_SLUG> chart 기본 values 템플릿.
+# apps/<APP_SLUG>/stg/values.yaml, prod/values.yaml 이 환경별로 override 한다.
+# 치환: <APP_SLUG> → 앱 슬러그, <GITHUB_ORG> → GitHub 계정/조직
+
+image:
+  repository: ghcr.io/<GITHUB_ORG>/<APP_SLUG>
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+service:
+  type: ClusterIP
+  port: 80
+  # 앱이 실제로 listen 하는 포트
+  targetPort: 8080
+
+# 환경 식별 — stg/prod values 가 override
+env: stg
+
+# GHCR pull 자격 (SealedSecret 으로 각 네임스페이스에 생성)
+imagePullSecrets:
+  - name: ghcr-pull-secret
+
+# 홈랩 ARM64 단일 노드 전제
+nodeSelector:
+  kubernetes.io/arch: arm64
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
