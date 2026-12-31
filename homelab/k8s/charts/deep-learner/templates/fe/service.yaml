@@ -1,0 +1,21 @@
+{{- if .Values.fe.enabled }}
+# cloudflared 가 이 Service 로 라우팅한다.
+#   stg: http://<release>-fe.<namespace>.svc.cluster.local:80  (예: deep-learner-stg-fe.deep-learner-stg…)
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-fe
+  labels:
+    {{- include "deep-learner.labels" . | nindent 4 }}
+    app.kubernetes.io/component: fe
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.fe.service.port }}
+      targetPort: {{ .Values.fe.service.targetPort }}
+      protocol: TCP
+      name: http
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: fe
+{{- end }}

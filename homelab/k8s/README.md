@@ -9,14 +9,17 @@ ArgoCD → sealed-secrets → Cloudflare Tunnel 순으로 구성되며, 이후 �
 | `platform/argocd/` | ArgoCD 자체 Application (Helm) |
 | `platform/sealed-secrets/` | sealed-secrets 컨트롤러 Application |
 | `platform/cloudflared/` | Cloudflare Tunnel 클라이언트 Application |
+| `platform/postgres/` | 공유 Postgres (bitnami/postgresql Helm) + 인증 SealedSecret |
 | `platform/ghcr-pull-secret.example.yaml` | GHCR pull 자격 SealedSecret 예시 |
 | `charts/<앱이름>/` | 앱별 Helm chart (앱 저장소에는 비즈니스 로직만 둔다) |
 | `apps/<앱이름>/` | 앱 ArgoCD Application(stg/prod) + values override + SealedSecret |
 | `scripts/bump-image-tag.sh` | CI 가 stg values 에 image.tag 를 bump 하는 스크립트 |
-| `templates/app-template/` | 새 앱 추가 시 복사할 템플릿 (chart + infra Application + 앱 저장소 workflow) |
 
 Helm chart 는 앱 저장소가 아닌 **이 infra 저장소** 에 둔다. 앱 저장소는 비즈니스 코드와 Dockerfile 만 둔다.
 ArgoCD Application 은 multi-source 로 같은 infra 레포를 두 번 참조한다 — 하나는 chart, 하나는 values 공급원(`ref: values`).
+
+새 앱 추가 시엔 복사용 템플릿 디렉터리를 별도로 두지 않는다. `charts/deep-learner/` 와
+`apps/deep-learner/` 가 레퍼런스 샘플 역할을 하므로, 그 둘을 복사·rename 해서 시작하면 된다 (아래 "새 앱 추가 절차" 참고).
 
 ## 1단계: ArgoCD 설치
 
@@ -137,11 +140,56 @@ Cloudflare 대시보드 → 해당 Tunnel → Public Hostname:
 
 | 서브도메인 | 서비스 |
 | --- | --- |
-| `stg.deep-learner.<루트도메인>` | `http://deep-learner-stg.svc.cluster.local:80` |
-| `deep-learner.<루트도메인>` | `http://deep-learner-prod.svc.cluster.local:80` |
+| `stg.deep-learner.<루트도메인>` | `http://deep-learner-stg-fe.deep-learner-stg.svc.cluster.local:80` |
+| `deep-learner.<루트도메인>` | `http://deep-learner-prod-fe.deep-learner-prod.svc.cluster.local:80` |
 | `argocd.<루트도메인>` | `http://argocd-server.argocd.svc.cluster.local:80` |
 
 서비스 형식: `http://<서비스명>.<네임스페이스>.svc.cluster.local:<포트>`
+
+be(FastAPI) 는 외부에 노출하지 않는다. fe(Next.js) 가 클러스터 내부에서
+`http://<release>-be` 로 호출한다 (chart 의 `fe.apiBaseUrl` 로 override 가능).
+
+## Postgres 초기 세팅
+
+bitnami/postgresql chart 가 `deep_learner` 유저와 `deep_learner_stg` DB 하나를
+chart install 시 자동 생성한다. prod DB 는 수동으로 추가한다.
+
+### 1. postgres-auth SealedSecret 생성
+
+```bash
+PASSWORD='<강한 비밀번호 생성>'
+kubectl create secret generic postgres-auth \
+  --namespace postgres \
+  --from-literal=postgres-password="$PASSWORD" \
+  --dry-run=client -o yaml \
+| kubeseal \
+    --controller-name sealed-secrets-controller \
+    --controller-namespace kube-system \
+    --format yaml \
+> homelab/k8s/platform/postgres/auth.yaml
+```
+
+커밋·푸시하면 ArgoCD 가 Postgres Application 을 sync 한다.
+
+### 2. prod DB 수동 생성
+
+```bash
+kubectl exec -n postgres -it postgres-0 -- \
+  psql -U postgres -c "CREATE DATABASE deep_learner_prod OWNER deep_learner;"
+```
+
+### 3. deep-learner db-credentials SealedSecret 생성
+
+stg/prod 각각에 대해 DATABASE_URL 을 담은 Secret 을 만들고
+`homelab/k8s/apps/deep-learner/db-credentials.yaml` 에 이어 붙인다.
+상세 절차는 `apps/deep-learner/db-credentials.example.yaml` 주석 참고.
+
+DATABASE_URL 형식:
+
+```
+postgresql+asyncpg://deep_learner:<PASSWORD>@postgres.postgres.svc.cluster.local:5432/deep_learner_stg
+postgresql+asyncpg://deep_learner:<PASSWORD>@postgres.postgres.svc.cluster.local:5432/deep_learner_prod
+```
 
 ## GHCR pull 자격 SealedSecret 생성
 
@@ -195,91 +243,41 @@ stg 와 prod 네임스페이스 각각에 대해 실행하고, `---` 구분자�
 
 ## 새 앱 추가 절차
 
-새 앱을 플랫폼에 추가할 때 복사할 절차다. 앱 슬러그는 kebab-case, DNS-1123 형식이어야 한다 (예: `my-new-app`).
+앱 슬러그는 kebab-case, DNS-1123 형식이어야 한다 (예: `my-new-app`).
+`charts/deep-learner/` 와 `apps/deep-learner/` 를 **레퍼런스로 삼아** 복사·수정하는 방식.
+자동화된 템플릿 치환 스크립트는 두지 않는다 — chart 구조가 앱마다 다르기 때문.
 
-### infra 저장소 측 (이 저장소) — chart + Application + values
+### 1. infra 저장소 측 — chart + Application + values
 
-```bash
-APP_SLUG="my-new-app"
-GITHUB_ORG="ryu0n"
-INFRA_REPO_URL="https://github.com/Ryu0n/infra.git"
-APP_DESCRIPTION="my-new-app 앱 chart"
+1. `charts/deep-learner/` 를 `charts/<app-slug>/` 로 복사하고 비즈니스에 맞게 수정
+   - `Chart.yaml` 의 `name`, `description` 변경
+   - `values.yaml` 의 `image.repository`, 서비스별 포트·리소스 등 조정
+   - templates/ 하위 파일들의 `include "deep-learner.xxx"` 를 `include "<app-slug>.xxx"` 로 교체
+   - 앱 구조가 be+fe+worker 조합이 아니면 서브디렉터리를 자유롭게 재구성
+2. `apps/deep-learner/` 를 `apps/<app-slug>/` 로 복사
+   - `application-{stg,prod}.yaml` 의 `name`, `namespace`, `path` 안에 들어있는 `deep-learner` 를 새 slug 로 치환
+   - `stg/values.yaml`, `prod/values.yaml` 의 서비스 구조를 새 chart 에 맞게 조정
+   - `db-credentials.example.yaml`, `ghcr-pull-secret.example.yaml` 의 네임스페이스 치환
+3. SealedSecret 생성 (위 섹션 참고)
+   - `ghcr-pull-secret.yaml` — stg/prod 네임스페이스에 GHCR pull 자격
+   - `db-credentials.yaml` (DB 쓰는 앱만) — DATABASE_URL
+   - prod DB 수동 생성 (`CREATE DATABASE <slug>_prod OWNER …`)
+4. git push — app-of-apps 가 자동 감지해 배포
 
-# 1. chart 디렉터리 생성 + 템플릿 복사
-mkdir -p homelab/k8s/charts/${APP_SLUG}/templates
-cp homelab/k8s/templates/app-template/chart/Chart.yaml \
-   homelab/k8s/charts/${APP_SLUG}/Chart.yaml
-cp homelab/k8s/templates/app-template/chart/values.yaml \
-   homelab/k8s/charts/${APP_SLUG}/values.yaml
-cp homelab/k8s/templates/app-template/chart/templates/_helpers.tpl \
-   homelab/k8s/charts/${APP_SLUG}/templates/_helpers.tpl
-cp homelab/k8s/templates/app-template/chart/templates/deployment.yaml \
-   homelab/k8s/charts/${APP_SLUG}/templates/deployment.yaml
-cp homelab/k8s/templates/app-template/chart/templates/service.yaml \
-   homelab/k8s/charts/${APP_SLUG}/templates/service.yaml
+### 2. 앱 저장소 측 — CI workflow
 
-# 2. chart 안의 placeholder 치환
-find homelab/k8s/charts/${APP_SLUG} -type f -exec \
-  sed -i "s|<APP_SLUG>|${APP_SLUG}|g" {} \;
-sed -i "s|<GITHUB_ORG>|${GITHUB_ORG}|g" \
-  homelab/k8s/charts/${APP_SLUG}/values.yaml
-sed -i "s|<APP_DESCRIPTION>|${APP_DESCRIPTION}|g" \
-  homelab/k8s/charts/${APP_SLUG}/Chart.yaml
+앱 저장소에는 비즈니스 코드와 Dockerfile 만 둔다. chart 는 넣지 않는다.
+CI workflow 는 (a) 이미지를 빌드해 GHCR 에 push 하고 (b) infra 저장소의 `apps/<slug>/stg/values.yaml` 의 `image.tag` 를 bump 해야 한다.
 
-# 3. Application + stg/prod values 디렉터리 생성
-mkdir -p homelab/k8s/apps/${APP_SLUG}/{stg,prod}
-cp homelab/k8s/templates/app-template/infra/application-stg.yaml \
-   homelab/k8s/apps/${APP_SLUG}/application-stg.yaml
-cp homelab/k8s/templates/app-template/infra/application-prod.yaml \
-   homelab/k8s/apps/${APP_SLUG}/application-prod.yaml
-cp homelab/k8s/templates/app-template/infra/stg-values.yaml \
-   homelab/k8s/apps/${APP_SLUG}/stg/values.yaml
-cp homelab/k8s/templates/app-template/infra/prod-values.yaml \
-   homelab/k8s/apps/${APP_SLUG}/prod/values.yaml
-cp homelab/k8s/templates/app-template/infra/ghcr-pull-secret.yaml \
-   homelab/k8s/apps/${APP_SLUG}/ghcr-pull-secret.example.yaml
+monorepo(변경 경로별 빌드) · 서비스별 tag bump 를 지원하는 workflow 는 다음 작업에서 설계한다.
+단일 서비스라면 `scripts/bump-image-tag.sh` 가 참고 구현.
 
-# 4. Application + ghcr-pull-secret placeholder 치환
-sed -i "s|<APP_SLUG>|${APP_SLUG}|g" homelab/k8s/apps/${APP_SLUG}/application-stg.yaml
-sed -i "s|<APP_SLUG>|${APP_SLUG}|g" homelab/k8s/apps/${APP_SLUG}/application-prod.yaml
-sed -i "s|<INFRA_REPO_URL>|${INFRA_REPO_URL}|g" homelab/k8s/apps/${APP_SLUG}/application-stg.yaml
-sed -i "s|<INFRA_REPO_URL>|${INFRA_REPO_URL}|g" homelab/k8s/apps/${APP_SLUG}/application-prod.yaml
-sed -i "s|<APP_SLUG>|${APP_SLUG}|g" homelab/k8s/apps/${APP_SLUG}/ghcr-pull-secret.example.yaml
+### 3. Cloudflare Public Hostname 추가
 
-# 5. GHCR pull SealedSecret 생성 (위 "GHCR pull 자격 SealedSecret 생성" 참고)
-# kubeseal 명령을 stg, prod 네임스페이스 각각 실행해 실제 SealedSecret 을 만든 뒤
-# homelab/k8s/apps/${APP_SLUG}/ghcr-pull-secret.yaml (.example 제거) 로 저장한다.
-
-# 6. git push → ArgoCD 가 자동으로 Application 을 감지해 배포
-git add homelab/k8s/charts/${APP_SLUG} homelab/k8s/apps/${APP_SLUG}
-git commit -m "feat(${APP_SLUG}): chart + ArgoCD Application 추가"
-git push
-```
-
-### 앱 저장소 측 — workflow 만
-
-앱 저장소에는 비즈니스 코드와 Dockerfile 외에 **CI workflow 하나**만 둔다. chart 는 넣지 않는다.
-
-```bash
-# 1. workflow 템플릿 복사
-mkdir -p .github/workflows
-cp <infra-repo>/homelab/k8s/templates/app-template/app-repo/.github/workflows/build-and-deploy.yml \
-   .github/workflows/build-and-deploy.yml
-
-# 2. 치환 (<APP_SLUG>, <GITHUB_ORG>, <INFRA_REPO>)
-
-# 3. INFRA_DEPLOY_TOKEN secret 설정 (위 "앱 저장소 CI 자격 설정" 참고)
-
-# 4. main 에 push → workflow 가 이미지를 빌드·GHCR push 하고
-#    infra 저장소의 stg/values.yaml 을 bump 해 stg 배포까지 완료
-```
-
-### Cloudflare 대시보드에서 Public Hostname 추가
-
-Tunnel → Public Hostname → Add a public hostname:
-- 서브도메인: `stg.<앱이름>` (stg)
-- 서브도메인: `<앱이름>` (prod)
-- 서비스: `http://<앱이름>-stg.<앱이름>-stg.svc.cluster.local:80` 등
+외부 노출이 필요한 서비스만. Tunnel → Public Hostname → Add:
+- 서브도메인: `stg.<앱이름>` (stg), `<앱이름>` (prod)
+- 서비스: `http://<release>-<component>.<네임스페이스>.svc.cluster.local:<port>`
+  - 예: `http://my-new-app-stg-fe.my-new-app-stg.svc.cluster.local:80`
 
 ## 앱 슬러그 규칙
 

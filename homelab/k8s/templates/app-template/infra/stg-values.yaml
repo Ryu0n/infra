@@ -1,7 +1,0 @@
-# <APP_SLUG> stg values 템플릿.
-#
-# 이 파일을 homelab/k8s/apps/<APP_SLUG>/stg/values.yaml 로 복사한다.
-# CI 가 image.tag 를 자동으로 bump 한다. 직접 수정하지 않는다.
-env: stg
-image:
-  tag: "latest"

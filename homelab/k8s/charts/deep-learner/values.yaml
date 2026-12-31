@@ -1,33 +1,95 @@
 # deep-learner chart 기본 values.
-# apps/deep-learner/stg/values.yaml, prod/values.yaml 이 image.tag 와 env 를 override 한다.
-
-image:
-  repository: ghcr.io/ryu0n/deep.learner
-  tag: "latest"
-  pullPolicy: IfNotPresent
-
-replicaCount: 1
-
-service:
-  type: ClusterIP
-  port: 80
-  targetPort: 8080
+# apps/deep-learner/{stg,prod}/values.yaml 이 env 와 각 컴포넌트 image.tag 를 override 한다.
 
 # 환경 식별 — stg/prod values 가 override
 env: stg
+
+# 공통 노드 셀렉터 (홈랩 ARM64 단일 노드)
+nodeSelector:
+  kubernetes.io/arch: arm64
 
 # GHCR pull 자격 (SealedSecret 으로 각 네임스페이스에 생성)
 imagePullSecrets:
   - name: ghcr-pull-secret
 
-# 홈랩 ARM64 단일 노드 전제
-nodeSelector:
-  kubernetes.io/arch: arm64
+image:
+  pullPolicy: IfNotPresent
 
-resources:
-  requests:
-    cpu: 50m
-    memory: 128Mi
-  limits:
-    cpu: 500m
-    memory: 512Mi
+# be/worker 가 참조할 DB 자격 Secret (SealedSecret 으로 각 네임스페이스에 생성).
+# key 하나에 full DATABASE_URL 이 들어있다고 가정한다.
+db:
+  credentialsSecretName: db-credentials
+  urlKey: url
+
+# ---------------------------------------------------------------------------
+# 백엔드 (FastAPI)
+# ---------------------------------------------------------------------------
+be:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: ghcr.io/ryu0n/deep.learner-be
+    tag: "latest"
+  service:
+    port: 80
+    # Dockerfile 에서 FastAPI 가 실제로 listen 하는 포트
+    targetPort: 8000
+  # alembic upgrade head 를 Helm hook Job 으로 실행.
+  # ArgoCD 는 helm.sh/hook annotation 을 PreSync 로 해석한다.
+  migration:
+    enabled: true
+  # 라이브니스 프로브 — 앱에 /health 엔드포인트가 있다고 가정. 없으면 비활성.
+  probes:
+    enabled: false
+    path: /health
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+
+# ---------------------------------------------------------------------------
+# 프론트 (Next.js)
+# ---------------------------------------------------------------------------
+fe:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: ghcr.io/ryu0n/deep.learner-fe
+    tag: "latest"
+  service:
+    port: 80
+    # Next.js standalone 기본 포트
+    targetPort: 3000
+  # Next.js SSR 에서 be 를 호출할 때 쓰는 클러스터 내부 URL.
+  # Service 이름은 release 이름(=Application 이름) 접미사 "-be" 로 고정된다.
+  # (stg: "http://deep-learner-stg-be", prod: "http://deep-learner-prod-be")
+  # 비워두면 템플릿이 자동 생성한다.
+  apiBaseUrl: ""
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+# ---------------------------------------------------------------------------
+# 백그라운드 워커 (맵. 새 워커가 생기면 키를 추가)
+# ---------------------------------------------------------------------------
+workers:
+  example:
+    enabled: true
+    replicaCount: 1
+    image:
+      repository: ghcr.io/ryu0n/deep.learner-worker-example
+      tag: "latest"
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi

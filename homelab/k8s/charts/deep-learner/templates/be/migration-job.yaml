@@ -1,0 +1,48 @@
+{{- if and .Values.be.enabled .Values.be.migration.enabled }}
+# alembic upgrade head 를 Helm hook Job 으로 실행.
+# ArgoCD 는 helm.sh/hook annotation 을 PreSync 로 해석해 be 파드가 뜨기 전에 돌린다.
+# hook-delete-policy=before-hook-creation 으로 매 sync 마다 재생성.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  # 이름에 image tag 를 섞어 재실행 시 유일성 확보.
+  name: {{ printf "%s-be-migrate-%s" .Release.Name .Values.be.image.tag | replace ":" "-" | replace "." "-" | trunc 63 | trimSuffix "-" }}
+  labels:
+    {{- include "deep-learner.labels" . | nindent 4 }}
+    app.kubernetes.io/component: be-migration
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-5"
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: be-migration
+    spec:
+      restartPolicy: Never
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: migrate
+          image: "{{ .Values.be.image.repository }}:{{ .Values.be.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["alembic", "upgrade", "head"]
+          env:
+            - name: APP_ENV
+              value: {{ .Values.env | quote }}
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.db.credentialsSecretName }}
+                  key: {{ .Values.db.urlKey }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

@@ -1,0 +1,19 @@
+{{- if .Values.be.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-be
+  labels:
+    {{- include "deep-learner.labels" . | nindent 4 }}
+    app.kubernetes.io/component: be
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.be.service.port }}
+      targetPort: {{ .Values.be.service.targetPort }}
+      protocol: TCP
+      name: http
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: be
+{{- end }}

@@ -1,0 +1,33 @@
+# Postgres 인증 자격 SealedSecret 템플릿.
+#
+# bitnami/postgresql chart 가 이 Secret 을 `existingSecret` 으로 참조한다.
+# postgres-password 키 하나에 postgres 유저·deep_learner 유저 모두의 비밀번호를
+# 공유한다 (chart 설정에서 adminPasswordKey 와 userPasswordKey 를 같은 키로 지정).
+#
+# 생성 절차:
+#   PASSWORD='<강한 비밀번호 생성>'
+#   kubectl create secret generic postgres-auth \
+#     --namespace postgres \
+#     --from-literal=postgres-password="$PASSWORD" \
+#     --dry-run=client -o yaml \
+#   | kubeseal \
+#       --controller-name sealed-secrets-controller \
+#       --controller-namespace kube-system \
+#       --format yaml \
+#   > homelab/k8s/platform/postgres/auth.yaml
+#
+# 같은 비밀번호를 apps/deep-learner/db-credentials.yaml 의 DATABASE_URL 에도 사용.
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: postgres-auth
+  namespace: postgres
+spec:
+  encryptedData:
+    postgres-password: <FILL_ME_WITH_KUBESEAL_OUTPUT>
+  template:
+    metadata:
+      name: postgres-auth
+      namespace: postgres
+    type: Opaque

@@ -1,8 +1,15 @@
-# deep-learner Helm chart.
-# 앱별 chart 는 이 디렉터리에서 관리한다 (앱 저장소에는 비즈니스 로직만 둔다).
+# deep-learner umbrella chart.
+#
+# 세 컴포넌트를 함께 배포한다:
+#   - be: FastAPI (ClusterIP, 외부 노출 안 함. fe 가 cluster-internal 로 호출)
+#   - fe: Next.js (ClusterIP. cloudflared 가 이 Service 로 라우팅)
+#   - workers: DB 큐 기반 백그라운드 워커 (여러 개 가능, values.workers 맵)
+#
+# alembic migration 은 be.migration.enabled=true 일 때 Helm pre-install/pre-upgrade
+# hook Job 으로 실행된다 (ArgoCD 가 Helm hook 을 그대로 지원).
 apiVersion: v2
 name: deep-learner
-description: deep-learner 앱 chart
+description: deep-learner (be + fe + workers) umbrella chart
 type: application
-version: 0.1.0
-appVersion: "0.1.0"
+version: 0.2.0
+appVersion: "0.2.0"
