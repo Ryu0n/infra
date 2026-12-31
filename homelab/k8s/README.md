@@ -13,7 +13,6 @@ ArgoCD → sealed-secrets → Cloudflare Tunnel 순으로 구성되며, 이후 �
 | `platform/ghcr-pull-secret.example.yaml` | GHCR pull 자격 SealedSecret 예시 |
 | `charts/<앱이름>/` | 앱별 Helm chart (앱 저장소에는 비즈니스 로직만 둔다) |
 | `apps/<앱이름>/` | 앱 ArgoCD Application(stg/prod) + values override + SealedSecret |
-| `scripts/bump-image-tag.sh` | CI 가 stg values 에 image.tag 를 bump 하는 스크립트 |
 
 Helm chart 는 앱 저장소가 아닌 **이 infra 저장소** 에 둔다. 앱 저장소는 비즈니스 코드와 Dockerfile 만 둔다.
 ArgoCD Application 은 multi-source 로 같은 infra 레포를 두 번 참조한다 — 하나는 chart, 하나는 values 공급원(`ref: values`).
@@ -229,7 +228,7 @@ stg 와 prod 네임스페이스 각각에 대해 실행하고, `---` 구분자�
 ### GHCR push
 
 `GITHUB_TOKEN` 으로 처리된다. 추가 설정 불필요.
-(workflow 의 `permissions: packages: write` 가 필요하다 — 템플릿에 포함)
+(workflow 에 `permissions: packages: write` 가 필요하다 — deep.learner 레퍼런스 workflow 에 포함)
 
 ### infra 저장소 push (stg 태그 bump)
 
@@ -267,10 +266,26 @@ stg 와 prod 네임스페이스 각각에 대해 실행하고, `---` 구분자�
 ### 2. 앱 저장소 측 — CI workflow
 
 앱 저장소에는 비즈니스 코드와 Dockerfile 만 둔다. chart 는 넣지 않는다.
-CI workflow 는 (a) 이미지를 빌드해 GHCR 에 push 하고 (b) infra 저장소의 `apps/<slug>/stg/values.yaml` 의 `image.tag` 를 bump 해야 한다.
+CI workflow 는 다음을 수행한다:
 
-monorepo(변경 경로별 빌드) · 서비스별 tag bump 를 지원하는 workflow 는 다음 작업에서 설계한다.
-단일 서비스라면 `scripts/bump-image-tag.sh` 가 참고 구현.
+1. 앱 저장소의 **`release` 브랜치 push** 를 트리거로 받음 (main 아님 — main → release 머지 PR 을 승격 게이트로 삼는다)
+2. 변경된 컴포넌트만 `linux/arm64` 로 빌드해 GHCR 로 push
+   - 이미지 이름은 chart 의 `image.repository` 와 일치해야 함
+   - 태그는 `sha-<short-sha>` 로 고정 — 같은 커밋 재실행 시 중복 push 방지
+3. 빌드 성공한 컴포넌트의 tag 를 infra 저장소 `apps/<slug>/stg/values.yaml` 에 bump 커밋 (`[skip ci]` 로 CI 루프 방지)
+
+bump 대상 키는 각 chart 가 정한 중첩 스키마에 맞춰야 한다. deep-learner 의 경우:
+
+```yaml
+# apps/deep-learner/stg/values.yaml
+be: { image: { tag: "sha-..." } }
+fe: { image: { tag: "sha-..." } }
+workers:
+  <name>: { image: { tag: "sha-..." } }   # 폴더 worker-<name> → 키 <name>
+```
+
+**레퍼런스 구현:** `Ryu0n/deep.learner` 의 `.github/workflows/deploy.yml` (monorepo 변경 경로 감지 → 컴포넌트별 빌드 → yq 로 중첩 키 bump).
+새 앱에 복사해 쓸 때는 트리거 브랜치·필터 경로·컴포넌트 이름·GHCR 리포 이름만 교체하면 된다.
 
 ### 3. Cloudflare Public Hostname 추가
 

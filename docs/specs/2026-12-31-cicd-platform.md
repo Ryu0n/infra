@@ -1,8 +1,9 @@
 ---
-status: active
+status: superseded
 slug: cicd-platform
 created: 2026-12-31
-related: []
+superseded_by: 2027-01-01-cicd-platform-v2
+related: [2027-01-01-cicd-platform-v2]
 ---
 
 # GitHub Actions → GHCR → ArgoCD → Cloudflare CI/CD 플랫폼 도입
