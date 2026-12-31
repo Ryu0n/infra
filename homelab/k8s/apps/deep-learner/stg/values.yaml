@@ -6,11 +6,11 @@
 env: stg
 be:
   image:
-    tag: "latest"
+    tag: "sha-4a80dfb"
 fe:
   image:
-    tag: "latest"
+    tag: "sha-4a80dfb"
 workers:
   example:
     image:
-      tag: "latest"
+      tag: "sha-4a80dfb"
