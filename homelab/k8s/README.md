@@ -22,20 +22,30 @@ ArgoCD Application 은 multi-source 로 같은 infra 레포를 두 번 참조한
 
 ## 1단계: ArgoCD 설치
 
-bootstrap 전에 ArgoCD 를 클러스터에 직접 설치한다. 이후 ArgoCD 자체도 app-of-apps 가 관리한다.
+bootstrap 전에 ArgoCD 를 클러스터에 직접 설치한다. chart 는 이 infra 저장소에 vendored 되어 있고(`charts/argo-cd/`), values override 는 `platform/argocd/values.yaml` 에 있다. 이후 ArgoCD 자체도 app-of-apps 가 그 두 파일을 그대로 참조해 관리한다.
 
 ```bash
-# ArgoCD 네임스페이스 및 설치
+# ArgoCD 네임스페이스 및 설치 (infra 저장소 루트에서 실행)
 kubectl create namespace argocd
-kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-helm/main/charts/argo-cd/crds/application-crd.yaml
-helm install argocd argo-cd \
-  --repo https://argoproj.github.io/argo-helm \
+helm install argocd ./homelab/k8s/charts/argo-cd \
   --namespace argocd \
-  --version 7.8.26 \
-  --set server.service.type=ClusterIP \
-  --set server.insecure=true \
-  --set dex.enabled=false
+  -f ./homelab/k8s/platform/argocd/values.yaml
 ```
+
+### 플랫폼 chart 업그레이드
+
+argo-cd / sealed-secrets / postgresql 은 vendored chart. 업그레이드는:
+
+```bash
+# 예: argo-cd 를 10.20.0 으로 올리기
+rm -rf homelab/k8s/charts/argo-cd
+helm pull argo/argo-cd --version 10.20.0 --untar --destination homelab/k8s/charts/
+git add homelab/k8s/charts/argo-cd
+git commit -m "chore(argocd): bump chart to 10.20.0"
+git push
+```
+
+git push 뒤 ArgoCD 가 self-sync 로 업그레이드를 진행한다 (argo-cd 만 예외적으로 PreSync 중 자기 자신 재배포라 짧은 중단 가능).
 
 ## 2단계: app-of-apps bootstrap
 

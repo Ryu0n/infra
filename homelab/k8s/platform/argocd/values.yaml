@@ -1,0 +1,17 @@
+# ArgoCD values override.
+# infra 저장소에 vendored 된 chart (homelab/k8s/charts/argo-cd/) 에 적용된다.
+# 기본값과 겹치는 건 적지 않는다.
+
+# ArgoCD 서버는 클러스터 내부에서만 접근. 외부 노출은 cloudflared.
+server:
+  service:
+    type: ClusterIP
+
+# Dex (SSO) 는 사용하지 않는다.
+dex:
+  enabled: false
+
+# Cloudflare Tunnel 종단이 HTTP 로 들어올 수 있으므로 서버 insecure 허용.
+configs:
+  params:
+    server.insecure: "true"

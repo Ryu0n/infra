@@ -1,17 +1,13 @@
 # Postgres (bitnami/postgresql) Application.
 #
+# chart 는 이 infra 저장소에 vendored 되어 있다 (homelab/k8s/charts/postgresql/).
 # 홈랩 단일 인스턴스를 stg/prod 가 DB 분리로 공유한다:
-#   - deep_learner_stg
-#   - deep_learner_prod
-# DB 분리 운영이 필요하면 prod 전용 Application 을 추가한다.
+#   - deep_learner_stg  (chart 가 install 시 자동 생성)
+#   - deep_learner_prod (운영자가 1회 수동 생성 — README 참고)
 #
 # 사전 준비:
 #   - postgres 네임스페이스 SealedSecret `postgres-auth` (postgres-password 키)
 #     → platform/postgres/auth.example.yaml 참고
-#   - DB 2개와 전용 유저는 초기 1회 수동 생성 (README 의 "Postgres 초기 세팅")
-#
-# chart targetRevision 은 bitnami repo (https://charts.bitnami.com/bitnami) 의
-# postgresql chart 최신 안정 버전으로 bump 할 것. 여기 값은 placeholder.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -19,36 +15,16 @@ metadata:
   namespace: argocd
 spec:
   project: default
-  source:
-    repoURL: https://charts.bitnami.com/bitnami
-    chart: postgresql
-    # bump 전 최신 안정 버전 확인 필요
-    targetRevision: "15.5.0"
-    helm:
-      valuesObject:
-        # 서비스 이름을 깔끔하게 (기본 <release>-postgresql 대신 postgres.postgres)
-        fullnameOverride: postgres
-        auth:
-          existingSecret: postgres-auth
-          secretKeys:
-            adminPasswordKey: postgres-password
-          # chart 가 만드는 초기 DB·유저. 추가 DB 는 수동 생성(README).
-          username: deep_learner
-          database: deep_learner_stg
-          userPasswordKey: postgres-password
-        primary:
-          nodeSelector:
-            kubernetes.io/arch: arm64
-          persistence:
-            enabled: true
-            size: 10Gi
-          resources:
-            requests:
-              cpu: 100m
-              memory: 256Mi
-            limits:
-              cpu: 1000m
-              memory: 1Gi
+  sources:
+    - repoURL: https://github.com/Ryu0n/infra.git
+      targetRevision: main
+      path: homelab/k8s/charts/postgresql
+      helm:
+        valueFiles:
+          - $values/homelab/k8s/platform/postgres/values.yaml
+    - repoURL: https://github.com/Ryu0n/infra.git
+      targetRevision: main
+      ref: values
   destination:
     server: https://kubernetes.default.svc
     namespace: postgres

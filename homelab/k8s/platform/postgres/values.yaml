@@ -1,0 +1,33 @@
+# Postgres values override.
+# infra 저장소에 vendored 된 chart (homelab/k8s/charts/postgresql/) 에 적용된다.
+#
+# stg/prod 가 같은 인스턴스 안에서 DB 분리로 공유한다:
+#   - deep_learner_stg  (chart 가 install 시 자동 생성)
+#   - deep_learner_prod (운영자가 1회 수동 생성. README 참고)
+
+# 서비스 이름을 깔끔하게 (기본 <release>-postgresql 대신 postgres.postgres)
+fullnameOverride: postgres
+
+auth:
+  # platform/postgres/auth.yaml (SealedSecret) 이 복호화해서 만드는 Secret 이름
+  existingSecret: postgres-auth
+  secretKeys:
+    adminPasswordKey: postgres-password
+    userPasswordKey: postgres-password
+  # chart 가 만드는 초기 유저·DB
+  username: deep_learner
+  database: deep_learner_stg
+
+primary:
+  nodeSelector:
+    kubernetes.io/arch: arm64
+  persistence:
+    enabled: true
+    size: 10Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi

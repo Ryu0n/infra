@@ -1,5 +1,6 @@
 # sealed-secrets 컨트롤러 Application.
 #
+# chart 는 이 infra 저장소에 vendored 되어 있다 (homelab/k8s/charts/sealed-secrets/).
 # SealedSecret 리소스를 클러스터 내부 키로 복호화해 Secret 을 생성한다.
 # 평문 Secret 은 git 에 올리지 않고 SealedSecret 만 커밋한다.
 # → 암호화 방법: homelab/k8s/README.md 의 "비밀값 관리" 참고
@@ -10,14 +11,16 @@ metadata:
   namespace: argocd
 spec:
   project: default
-  source:
-    repoURL: https://bitnami-labs.github.io/sealed-secrets
-    chart: sealed-secrets
-    targetRevision: "2.17.3"
-    helm:
-      valuesObject:
-        # 컨트롤러 이름을 고정해 kubeseal 의 기본값(sealed-secrets-controller)과 맞춘다.
-        fullnameOverride: sealed-secrets-controller
+  sources:
+    - repoURL: https://github.com/Ryu0n/infra.git
+      targetRevision: main
+      path: homelab/k8s/charts/sealed-secrets
+      helm:
+        valueFiles:
+          - $values/homelab/k8s/platform/sealed-secrets/values.yaml
+    - repoURL: https://github.com/Ryu0n/infra.git
+      targetRevision: main
+      ref: values
   destination:
     server: https://kubernetes.default.svc
     namespace: kube-system

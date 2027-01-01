@@ -1,0 +1,5 @@
+# sealed-secrets values override.
+# infra 저장소에 vendored 된 chart (homelab/k8s/charts/sealed-secrets/) 에 적용된다.
+
+# 컨트롤러 이름을 고정해 kubeseal 기본값(sealed-secrets-controller)과 맞춘다.
+fullnameOverride: sealed-secrets-controller

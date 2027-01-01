@@ -1,8 +1,13 @@
 # ArgoCD 자체를 ArgoCD 가 관리하는 Application.
 #
-# app-of-apps 가 이 파일을 감지해 ArgoCD 를 Helm 으로 설치·업그레이드한다.
-# 처음 bootstrap 시에는 ArgoCD 를 먼저 직접 설치한 뒤 app-of-apps 를 적용해야 한다.
-# (이후 버전 업그레이드는 values.yaml 의 targetRevision 만 올리면 된다)
+# chart 는 이 infra 저장소에 vendored 되어 있다 (homelab/k8s/charts/argo-cd/).
+# 처음 bootstrap 시에는 ArgoCD 를 먼저 helm 으로 수동 설치한 뒤
+# app-of-apps 를 적용한다 (README "1단계: ArgoCD 설치" 참고).
+#
+# 업그레이드:
+#   1. helm pull argo/argo-cd --version <X> --untar --destination homelab/k8s/charts/
+#   2. (필요 시) homelab/k8s/platform/argocd/values.yaml 조정
+#   3. git push → ArgoCD 가 self-sync
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -10,25 +15,16 @@ metadata:
   namespace: argocd
 spec:
   project: default
-  source:
-    repoURL: https://argoproj.github.io/argo-helm
-    chart: argo-cd
-    # 버전을 올리려면 이 값을 수정하고 git push 한다.
-    targetRevision: "7.8.26"
-    helm:
-      valuesObject:
-        # ArgoCD 서버는 클러스터 내부에서만 접근한다. 외부 노출은 cloudflared 가 담당.
-        server:
-          service:
-            type: ClusterIP
-        # Dex (SSO) 는 사용하지 않는다.
-        dex:
-          enabled: false
-        # Helm chart 에서 관리하는 configmap 으로 설정을 덮어쓸 수 있도록 한다.
-        configs:
-          params:
-            # HTTP/HTTPS 혼용 접근 허용 (Cloudflare Tunnel 종단이 HTTP 로 들어올 수 있음)
-            server.insecure: "true"
+  sources:
+    - repoURL: https://github.com/Ryu0n/infra.git
+      targetRevision: main
+      path: homelab/k8s/charts/argo-cd
+      helm:
+        valueFiles:
+          - $values/homelab/k8s/platform/argocd/values.yaml
+    - repoURL: https://github.com/Ryu0n/infra.git
+      targetRevision: main
+      ref: values
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
@@ -38,3 +34,5 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+      # argo-cd chart 는 CRD 를 포함 — ServerSideApply 로 size 제한 회피
+      - ServerSideApply=true
