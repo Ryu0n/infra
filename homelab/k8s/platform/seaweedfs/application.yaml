@@ -1,0 +1,39 @@
+# SeaweedFS Application.
+#
+# chart 는 vendored (homelab/k8s/charts/seaweedfs/, 4.60.0).
+# 공유 object storage (S3 호환). MinIO 공식 이미지 배포 중단 · quay/docker hub
+# 모두 401 로 인한 교체 (이전 MinIO 매니페스트는 제거됨).
+#
+# 구성: master + volume + filer + s3 gateway 각 1 replica, berry-0 고정.
+# S3 gateway 에 enableAuth + seaweedfs-s3-config SealedSecret 참조 (admin identity).
+#
+# 사전 준비:
+#   - seaweedfs 네임스페이스 SealedSecret `seaweedfs-s3-config`
+#     → platform/seaweedfs/s3-config.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: seaweedfs
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/Ryu0n/infra.git
+      targetRevision: main
+      path: homelab/k8s/charts/seaweedfs
+      helm:
+        valueFiles:
+          - $values/homelab/k8s/platform/seaweedfs/values.yaml
+    - repoURL: https://github.com/Ryu0n/infra.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: seaweedfs
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

@@ -1,0 +1,96 @@
+# SeaweedFS values override.
+# chart: homelab/k8s/charts/seaweedfs/ (4.60.0)
+#
+# 최소 배포 — master·volume·filer·s3 각 1 replica, berry-0 고정 (SSD 있는 유일한 노드),
+# ssd StorageClass. 공유 object storage, S3 gateway 에 인증 enable.
+
+global:
+  seaweedfs:
+    createClusterRole: true
+
+master:
+  enabled: true
+  replicas: 1
+  data:
+    type: "persistentVolumeClaim"
+    size: "2Gi"
+    storageClass: "ssd"
+  logs:
+    type: "emptyDir"
+  nodeSelector:
+    kubernetes.io/hostname: berry0-desktop
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits:   { cpu: 500m, memory: 512Mi }
+
+volume:
+  enabled: true
+  replicas: 1
+  data:
+    type: "persistentVolumeClaim"
+    size: "50Gi"
+    storageClass: "ssd"
+  logs:
+    type: "emptyDir"
+  nodeSelector:
+    kubernetes.io/hostname: berry0-desktop
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits:   { cpu: 1,    memory: 1Gi }
+
+filer:
+  enabled: true
+  replicas: 1
+  data:
+    type: "persistentVolumeClaim"
+    size: "5Gi"
+    storageClass: "ssd"
+  logs:
+    type: "emptyDir"
+  nodeSelector:
+    kubernetes.io/hostname: berry0-desktop
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits:   { cpu: 1,    memory: 1Gi }
+
+s3:
+  enabled: true
+  replicas: 1
+  enableAuth: true
+  # seaweedfs-s3-config SealedSecret 의 key: seaweedfs_s3_config
+  existingConfigSecret: seaweedfs-s3-config
+  nodeSelector:
+    kubernetes.io/hostname: berry0-desktop
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits:   { cpu: 500m, memory: 512Mi }
+
+# 사용 안 하는 컴포넌트 끔 — Pi 자원 절약
+admin:
+  enabled: false
+worker:
+  enabled: false
+sftp:
+  enabled: false
+vector:
+  enabled: false
+cosi:
+  enabled: false
+allInOne:
+  enabled: false
