@@ -1,0 +1,26 @@
+# `ssd` StorageClass — OpenEBS LocalPV hostpath.
+#
+# Base path 가 모든 노드에서 `/mnt/ssd01/openebs-hostpath` 로 공통.
+# WaitForFirstConsumer 로 파드 스케줄된 노드에 PV 프로비저닝.
+#
+# 현재는 berry-0 에만 실제 SSD 가 붙어 있어서, 이 SC 를 쓰는 앱은
+# `nodeSelector` 로 berry-0 고정해야 한다 (예: Postgres).
+#
+# 워커 노드에 SSD 를 꽂고 `/mnt/ssd01` 에 마운트하면, 같은 SC 를
+# 그대로 써도 해당 노드의 로컬 SSD 를 쓰게 됨.
+#
+# 자세한 내용 → runbooks/10-persistent-volume.md
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: ssd
+  annotations:
+    openebs.io/cas-type: local
+    cas.openebs.io/config: |
+      - name: StorageType
+        value: hostpath
+      - name: BasePath
+        value: /mnt/ssd01/openebs-hostpath
+provisioner: openebs.io/local
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain

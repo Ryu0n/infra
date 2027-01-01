@@ -1,0 +1,78 @@
+# OpenEBS umbrella chart values override.
+# hostpath provisioner 하나만 쓰고 나머지 엔진·스택은 전부 끔.
+# chart: homelab/k8s/charts/openebs/ (4.6.2)
+
+# hostpath 만 enable
+engines:
+  local:
+    lvm:
+      enabled: false
+    zfs:
+      enabled: false
+    rawfile:
+      enabled: false
+    hostpath:
+      enabled: true
+  replicated:
+    mayastor:
+      enabled: false
+
+# 서브차트 전부 끔 (rbac/helper 파드만 남기고 나머지 파드·CRD 없음)
+zfs-localpv:
+  crds:
+    zfsLocalPv:
+      enabled: false
+    csi:
+      volumeSnapshots:
+        enabled: false
+lvm-localpv:
+  crds:
+    lvmLocalPv:
+      enabled: false
+    csi:
+      volumeSnapshots:
+        enabled: false
+rawfile-localpv:
+  crds:
+    csi:
+      volumeSnapshots:
+        enabled: false
+mayastor:
+  csi:
+    node:
+      initContainers:
+        enabled: false
+  crds:
+    enabled: false
+
+# Observability 스택 — 이 플랫폼에서 openebs 자체 로그 수집은 불필요
+loki:
+  enabled: false
+alloy:
+  enabled: false
+
+# CRDs — hostpath 는 PVC/PV 만 쓰므로 VolumeSnapshot CRD 불필요
+openebs-crds:
+  csi:
+    volumeSnapshots:
+      enabled: false
+
+# Pre-upgrade hook — 신규 설치라 skip
+preUpgradeHook:
+  enabled: false
+
+# localpv-provisioner 서브차트 설정
+localpv-provisioner:
+  rbac:
+    create: true
+  analytics:
+    enabled: false
+  hostpathClass:
+    # chart 기본 StorageClass 는 이 플랫폼에서 안 씀 (우리가 별도 매니페스트로 만듦)
+    enabled: false
+  helperPod:
+    image:
+      registry: "docker.io/"
+  localpv:
+    image:
+      registry: "docker.io/"

@@ -1,0 +1,35 @@
+# OpenEBS LocalPV (hostpath) Application.
+#
+# chart 는 이 infra 저장소에 vendored 되어 있다 (homelab/k8s/charts/openebs/).
+# hostpath engine 하나만 enable, 나머지(ZFS/LVM/Mayastor/Loki/Alloy)는 모두 disable.
+#
+# 이 provisioner 가 PVC 요청을 받으면 StorageClass 에 선언된 BasePath 아래
+# 파드별 서브디렉터리를 자동 생성한다.
+# StorageClass 는 platform/storage-classes/ 에서 별도 선언.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: openebs-localpv
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/Ryu0n/infra.git
+      targetRevision: main
+      path: homelab/k8s/charts/openebs
+      helm:
+        valueFiles:
+          - $values/homelab/k8s/platform/openebs-localpv/values.yaml
+    - repoURL: https://github.com/Ryu0n/infra.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: openebs
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

@@ -1,0 +1,24 @@
+# nfs-subdir-external-provisioner values.
+# berry-0 의 NFS export (/mnt/ssd01) 아래 nfs-rwx 를 base path 로 쓴다.
+# 새 PVC 요청마다 자동으로 서브디렉터리를 생성한다.
+# chart: homelab/k8s/charts/nfs-subdir-external-provisioner/ (4.0.18)
+
+nfs:
+  server: 172.30.1.100           # berry-0
+  path: /mnt/ssd01/nfs-rwx        # NFS 서버 내부 경로 — export 된 /mnt/ssd01 아래 서브디렉터리
+  mountOptions:
+    - nfsvers=4.1
+
+storageClass:
+  create: true
+  defaultClass: false
+  name: nfs-shared
+  reclaimPolicy: Retain
+  accessModes: ReadWriteMany
+  # PVC 삭제 시 디렉터리 자동 archive
+  archiveOnDelete: true
+  pathPattern: "${.PVC.namespace}/${.PVC.name}-${.PVC.uid}"
+
+# 파드는 어느 노드에 뜨든 OK (NFS 서버만 있으면 됨)
+rbac:
+  create: true
