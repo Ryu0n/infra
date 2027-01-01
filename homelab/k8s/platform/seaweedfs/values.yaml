@@ -3,6 +3,9 @@
 #
 # 최소 배포 — master·volume·filer·s3 각 1 replica, berry-0 고정 (SSD 있는 유일한 노드),
 # ssd StorageClass. 공유 object storage, S3 gateway 에 인증 enable.
+#
+# 주의: 이 chart 는 tolerations/nodeSelector 를 tpl 로 받는 string 으로 선언 —
+# YAML 배열/맵 아니라 문자열(multi-line) 로 넘겨야 한다.
 
 global:
   seaweedfs:
@@ -17,9 +20,9 @@ master:
     storageClass: "ssd"
   logs:
     type: "emptyDir"
-  nodeSelector:
+  nodeSelector: |
     kubernetes.io/hostname: berry0-desktop
-  tolerations:
+  tolerations: |
     - key: node-role.kubernetes.io/control-plane
       operator: Exists
       effect: NoSchedule
@@ -36,9 +39,9 @@ volume:
     storageClass: "ssd"
   logs:
     type: "emptyDir"
-  nodeSelector:
+  nodeSelector: |
     kubernetes.io/hostname: berry0-desktop
-  tolerations:
+  tolerations: |
     - key: node-role.kubernetes.io/control-plane
       operator: Exists
       effect: NoSchedule
@@ -55,9 +58,9 @@ filer:
     storageClass: "ssd"
   logs:
     type: "emptyDir"
-  nodeSelector:
+  nodeSelector: |
     kubernetes.io/hostname: berry0-desktop
-  tolerations:
+  tolerations: |
     - key: node-role.kubernetes.io/control-plane
       operator: Exists
       effect: NoSchedule
@@ -71,9 +74,9 @@ s3:
   enableAuth: true
   # seaweedfs-s3-config SealedSecret 의 key: seaweedfs_s3_config
   existingConfigSecret: seaweedfs-s3-config
-  nodeSelector:
+  nodeSelector: |
     kubernetes.io/hostname: berry0-desktop
-  tolerations:
+  tolerations: |
     - key: node-role.kubernetes.io/control-plane
       operator: Exists
       effect: NoSchedule
