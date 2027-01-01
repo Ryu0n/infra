@@ -6,17 +6,17 @@
 env: stg
 be:
   image:
-    tag: "sha-4a80dfb"
+    tag: "sha-306281e"
   oauth:
     google:
-      enabled: true    # google-oauth SealedSecret 에서 4키 주입
+      enabled: true # google-oauth SealedSecret 에서 4키 주입
   secrets:
-    enabled: true      # backend-secrets SealedSecret (현재: jwt-secret)
+    enabled: true # backend-secrets SealedSecret (현재: jwt-secret)
   s3:
-    enabled: true      # s3-credentials SealedSecret (MinIO 자격)
+    enabled: true # s3-credentials SealedSecret (MinIO 자격)
 fe:
   image:
-    tag: "sha-4a80dfb"
+    tag: "sha-306281e"
 workers:
   example:
     # worker-example 은 deep.learner 저장소의 샘플 구현. 실제 잡이 없으므로
@@ -24,4 +24,4 @@ workers:
     # 실제 워커 추가 시엔 여기서 enabled=true 로 바꾸거나 새 키를 추가한다.
     enabled: false
     image:
-      tag: "sha-4a80dfb"
+      tag: "sha-306281e"
