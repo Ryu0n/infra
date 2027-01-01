@@ -36,11 +36,33 @@ spec:
               value: {{ $.Values.env | quote }}
             - name: WORKER_NAME
               value: {{ $name | quote }}
-            - name: DATABASE_URL
+            # worker 는 DATABASE_URL 을 해석하지 않고 DB_* 개별 변수만 읽는다.
+            # (deep.learner/workers/worker-example/worker/config.py 참고)
+            - name: DB_HOST
               valueFrom:
                 secretKeyRef:
                   name: {{ $.Values.db.credentialsSecretName }}
-                  key: {{ $.Values.db.urlKey }}
+                  key: host
+            - name: DB_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.db.credentialsSecretName }}
+                  key: port
+            - name: DB_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.db.credentialsSecretName }}
+                  key: name
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.db.credentialsSecretName }}
+                  key: user
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.db.credentialsSecretName }}
+                  key: password
           resources:
             {{- toYaml $worker.resources | nindent 12 }}
       {{- with $.Values.nodeSelector }}
