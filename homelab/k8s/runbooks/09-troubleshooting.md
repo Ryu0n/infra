@@ -85,6 +85,19 @@ kubectl patch application -n argocd <name> --type merge \
 
 Cloudflare 대시보드에서 토큰이 유효한지도 별도 확인 (Tunnel status: Healthy).
 
+## 브라우저: "The site can't provide a secure connection" (TLS handshake failure)
+
+`openssl s_client -connect <host>:443` 해보면 `sslv3 alert handshake failure` (alert 40).
+
+대개 **Cloudflare 엣지가 해당 hostname 에 매칭되는 인증서를 못 찾음**.
+
+| 원인 | 조치 |
+|---|---|
+| 서브도메인이 **2-level deep** (`stg.deep-learner.<domain>`) | Universal SSL wildcard (`*.<domain>`) 는 **1-level 만** 커버. `stg-deep-learner.<domain>` 처럼 `.` → `-` 로 치환 → [05-cloudflare-tunnel.md](05-cloudflare-tunnel.md) 네이밍 규약 참고 |
+| 새 hostname 방금 추가 | Universal SSL 발급 **몇 분~24시간** 소요. 잠시 뒤 재시도 |
+| SSL/TLS encryption mode 가 "Off" | 대시보드 SSL/TLS → Overview → **Flexible** 또는 **Full** 로 |
+| DNS CNAME 레코드 없음 | DNS 탭에서 해당 서브도메인 CNAME 이 **Proxied (주황 구름)** 인지 확인 |
+
 ## ArgoCD Application `Revision: unknown` 또는 `missing` 로 멈춤
 
 multi-source Application 에서 자주 보임. 원인: `ref:values` source 를 자체 refresh 로만 건드려서는 새 commit 을 target 으로 안 잡음.

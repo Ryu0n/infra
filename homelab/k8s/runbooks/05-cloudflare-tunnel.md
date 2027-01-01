@@ -46,7 +46,19 @@ git push
 
 ## 3. Public Hostname 등록
 
-Zero Trust → 해당 Tunnel → **Public Hostname → Add a public hostname**.
+Zero Trust → 해당 Tunnel → **Public Hostname → Add a public hostname** → route type 은 **Published application**.
+
+### 서브도메인 네이밍 규약 — 반드시 **1-level**
+
+Cloudflare 무료 Universal SSL 은 **`<domain>` 과 `*.<domain>` 만** 커버. `stg.deep-learner.ryu0n.com` 처럼 **2-level deep (`<sub>.<sub>.<domain>`)** 은 wildcard 에 안 들어가서 **TLS handshake 실패** (`sslv3 alert 40`).
+
+그래서 환경 prefix 는 **`.` 대신 `-`** 로 붙인다:
+
+| 잘못됨 (2-level, TLS fail) | 맞음 (1-level) |
+|---|---|
+| `stg.deep-learner.ryu0n.com` | `stg-deep-learner.ryu0n.com` |
+
+2-level 꼭 써야 하면 Cloudflare **ACM 유료($10/mo) + Total TLS** 가 필요.
 
 ### 플랫폼 UI
 
@@ -54,14 +66,14 @@ Zero Trust → 해당 Tunnel → **Public Hostname → Add a public hostname**.
 |---|---|
 | `argocd.<루트도메인>` | `http://argocd-server.argocd.svc.cluster.local:80` |
 
-### 앱 (deep-learner 예시)
+### 앱 (deep-learner 예시, 루트도메인 = ryu0n.com)
 
 fe 만 외부 노출, be 는 클러스터 내부 전용. 앱별로 네임스페이스 분리:
 
 | 서브도메인 | Service |
 |---|---|
-| `stg.deep-learner.<루트도메인>` | `http://deep-learner-stg-fe.deep-learner-stg.svc.cluster.local:80` |
-| `deep-learner.<루트도메인>` | `http://deep-learner-prod-fe.deep-learner-prod.svc.cluster.local:80` |
+| `stg-deep-learner.ryu0n.com` | `http://deep-learner-stg-fe.deep-learner-stg.svc.cluster.local:80` |
+| `deep-learner.ryu0n.com` | `http://deep-learner-prod-fe.deep-learner-prod.svc.cluster.local:80` |
 
 **Service URL 형식**: `http://<release>-<component>.<namespace>.svc.cluster.local:<port>`
 - `<release>` = ArgoCD Application 이름 (`deep-learner-stg` 등)
@@ -73,9 +85,9 @@ Public Hostname 을 추가하면 Cloudflare 가 해당 서브도메인에 **CNAM
 
 ## 새 앱 추가 시 체크
 
-새 앱을 플랫폼에 추가할 때([06-adding-an-app.md](06-adding-an-app.md)) 외부 노출이 필요한 컴포넌트가 있다면 Public Hostname 도 같이 등록:
+새 앱을 플랫폼에 추가할 때([06-adding-an-app.md](06-adding-an-app.md)) 외부 노출이 필요한 컴포넌트가 있다면 Public Hostname 도 같이 등록. 위 네이밍 규약(**1-level only, env prefix 는 `-`**) 따름:
 
-- stg: `stg.<slug>.<루트도메인>`
+- stg: `stg-<slug>.<루트도메인>`
 - prod: `<slug>.<루트도메인>`
 
 ## 장애
