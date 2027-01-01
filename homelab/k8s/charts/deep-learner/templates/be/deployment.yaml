@@ -38,6 +38,13 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.db.credentialsSecretName }}
                   key: {{ .Values.db.urlKey }}
+            {{- if .Values.be.secrets.enabled }}
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.be.secrets.name }}
+                  key: jwt-secret
+            {{- end }}
             {{- if .Values.be.oauth.google.enabled }}
             - name: GOOGLE_OAUTH_CLIENT_ID
               valueFrom:

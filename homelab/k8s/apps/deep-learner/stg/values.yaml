@@ -9,7 +9,9 @@ be:
     tag: "sha-4a80dfb"
   oauth:
     google:
-      enabled: true    # google-oauth SealedSecret 에서 3키 주입 (client-id·secret·redirect-uri)
+      enabled: true    # google-oauth SealedSecret 에서 4키 주입
+  secrets:
+    enabled: true      # backend-secrets SealedSecret (현재: jwt-secret)
 fe:
   image:
     tag: "sha-4a80dfb"
