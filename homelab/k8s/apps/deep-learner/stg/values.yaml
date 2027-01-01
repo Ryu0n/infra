@@ -12,5 +12,9 @@ fe:
     tag: "sha-4a80dfb"
 workers:
   example:
+    # worker-example 은 deep.learner 저장소의 샘플 구현. 실제 잡이 없으므로
+    # stg/prod 모두 enabled=false 로 두고 Deployment 자체를 만들지 않는다.
+    # 실제 워커 추가 시엔 여기서 enabled=true 로 바꾸거나 새 키를 추가한다.
+    enabled: false
     image:
       tag: "sha-4a80dfb"

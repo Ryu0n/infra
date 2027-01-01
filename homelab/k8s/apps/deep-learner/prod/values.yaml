@@ -12,5 +12,7 @@ fe:
     tag: "latest"
 workers:
   example:
+    # stg/values.yaml 참고 — worker-example 은 샘플이라 prod 도 비활성.
+    enabled: false
     image:
       tag: "latest"
