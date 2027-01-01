@@ -11,11 +11,8 @@
 mode: standalone
 replicas: 1
 
-# quay.io/minio 는 종종 401 반환 — docker hub 로 fallback
-image:
-  repository: minio/minio
-mcImage:
-  repository: minio/mc
+# image 는 chart values.yaml 에서 minio/minio (docker hub) 로 patch 해뒀음
+# (quay.io 는 간헐적 401 반환)
 
 # root credentials — platform/minio/creds.yaml (SealedSecret) 참조
 existingSecret: minio-creds
