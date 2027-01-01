@@ -7,6 +7,9 @@ env: stg
 be:
   image:
     tag: "sha-4a80dfb"
+  oauth:
+    google:
+      enabled: true    # google-oauth SealedSecret 에서 3키 주입 (client-id·secret·redirect-uri)
 fe:
   image:
     tag: "sha-4a80dfb"

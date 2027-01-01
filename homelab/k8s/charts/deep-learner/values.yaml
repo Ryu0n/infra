@@ -42,6 +42,13 @@ be:
   probes:
     enabled: false
     path: /health
+  # Google OAuth — apps/deep-learner/google-oauth.yaml (SealedSecret) 참조.
+  # Secret 키: client-id, client-secret, redirect-uri.
+  # 환경별 redirect URI 차이는 Secret 에서 관리하므로 여기선 토글만.
+  oauth:
+    google:
+      enabled: false
+      secretName: google-oauth
   resources:
     requests:
       cpu: 100m
