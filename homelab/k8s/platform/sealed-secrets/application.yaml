@@ -3,7 +3,7 @@
 # chart 는 이 infra 저장소에 vendored 되어 있다 (homelab/k8s/charts/sealed-secrets/).
 # SealedSecret 리소스를 클러스터 내부 키로 복호화해 Secret 을 생성한다.
 # 평문 Secret 은 git 에 올리지 않고 SealedSecret 만 커밋한다.
-# → 암호화 방법: homelab/k8s/README.md 의 "비밀값 관리" 참고
+# → 암호화 방법: homelab/k8s/runbooks/03-secrets.md 참고
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

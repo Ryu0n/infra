@@ -2,7 +2,7 @@
 #
 # chart 는 이 infra 저장소에 vendored 되어 있다 (homelab/k8s/charts/argo-cd/).
 # 처음 bootstrap 시에는 ArgoCD 를 먼저 helm 으로 수동 설치한 뒤
-# app-of-apps 를 적용한다 (README "1단계: ArgoCD 설치" 참고).
+# app-of-apps 를 적용한다 (runbooks/02-initial-setup.md 참고).
 #
 # 업그레이드:
 #   1. helm pull argo/argo-cd --version <X> --untar --destination homelab/k8s/charts/

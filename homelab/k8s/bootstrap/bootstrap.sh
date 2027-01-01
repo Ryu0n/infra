@@ -7,7 +7,7 @@
 # 사전 요구 사항:
 #   - kubectl 이 클러스터를 가리키고 있어야 한다 (KUBECONFIG)
 #   - ArgoCD 가 클러스터에 설치되어 있어야 한다
-#     (설치 방법 → homelab/k8s/README.md 의 "1단계: ArgoCD 설치" 참고)
+#     (설치 방법 → homelab/k8s/runbooks/02-initial-setup.md 참고)
 #
 # 사용법: ./bootstrap.sh
 set -euo pipefail
@@ -29,7 +29,7 @@ fi
 # argocd 네임스페이스 확인
 if ! kubectl get namespace argocd > /dev/null 2>&1; then
   echo "오류: argocd 네임스페이스가 없습니다."
-  echo "ArgoCD 를 먼저 설치하세요. homelab/k8s/README.md 의 '1단계: ArgoCD 설치' 참고."
+  echo "ArgoCD 를 먼저 설치하세요. homelab/k8s/runbooks/02-initial-setup.md 참고."
   exit 1
 fi
 

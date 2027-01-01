@@ -3,7 +3,7 @@
 # 이 파일 하나를 클러스터에 직접 apply 하면 ArgoCD 가 platform/ 과 apps/ 아래의
 # 모든 Application 을 자동으로 감지·생성한다. 이후 모든 변경은 git push 만으로 반영된다.
 #
-# bootstrap 절차 → homelab/k8s/README.md 참고
+# bootstrap 절차 → homelab/k8s/runbooks/02-initial-setup.md 참고
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

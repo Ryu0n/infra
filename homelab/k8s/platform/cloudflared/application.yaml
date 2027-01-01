@@ -4,7 +4,7 @@
 # 각 앱은 <앱이름>.<루트도메인> 서브도메인으로 접근한다.
 #
 # 사전 준비:
-#   - Cloudflare Tunnel 토큰 발급 → README.md 의 "Cloudflare Tunnel 설정" 참고
+#   - Cloudflare Tunnel 토큰 발급 → runbooks/05-cloudflare-tunnel.md 참고
 #   - 토큰을 SealedSecret 으로 암호화해 platform/cloudflared/tunnel-token.example.yaml 에 커밋
 apiVersion: argoproj.io/v1alpha1
 kind: Application

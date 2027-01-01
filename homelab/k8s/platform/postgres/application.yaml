@@ -3,7 +3,7 @@
 # chart 는 이 infra 저장소에 vendored 되어 있다 (homelab/k8s/charts/postgresql/).
 # 홈랩 단일 인스턴스를 stg/prod 가 DB 분리로 공유한다:
 #   - deep_learner_stg  (chart 가 install 시 자동 생성)
-#   - deep_learner_prod (운영자가 1회 수동 생성 — README 참고)
+#   - deep_learner_prod (운영자가 1회 수동 생성 — runbooks/04-postgres.md 참고)
 #
 # 사전 준비:
 #   - postgres 네임스페이스 SealedSecret `postgres-auth` (postgres-password 키)
