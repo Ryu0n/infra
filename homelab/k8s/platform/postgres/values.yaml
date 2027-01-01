@@ -4,6 +4,8 @@
 # stg/prod 가 같은 인스턴스 안에서 DB 분리로 공유한다:
 #   - deep_learner_stg  (chart 가 install 시 자동 생성)
 #   - deep_learner_prod (운영자가 1회 수동 생성 — runbooks/04-postgres.md 참고)
+#
+# 배치: berry-0 고정 (SSD 가 여기 달려 있음). 미래 HA 이관 → runbooks/11-postgres-ha.md
 
 # 서비스 이름을 깔끔하게 (기본 <release>-postgresql 대신 postgres.postgres)
 fullnameOverride: postgres
@@ -20,14 +22,19 @@ auth:
 
 primary:
   nodeSelector:
-    kubernetes.io/arch: arm64
+    kubernetes.io/hostname: berry0-desktop   # SSD 가 붙어있는 노드
   persistence:
     enabled: true
-    size: 10Gi
+    storageClass: ssd                        # OpenEBS LocalPV-hostpath, /mnt/ssd01/openebs-hostpath
+    size: 20Gi
   resources:
     requests:
-      cpu: 100m
-      memory: 256Mi
+      cpu: 500m
+      memory: 2Gi
     limits:
-      cpu: 1000m
-      memory: 1Gi
+      cpu: 2
+      memory: 4Gi
+  # Postgres 내부 튜닝 — pgvector + RAG 여유 고려
+  extendedConfiguration: |
+    shared_buffers = 1GB
+    max_connections = 200
