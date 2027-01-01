@@ -4,8 +4,10 @@
 
 ## 스키마
 
-- **인스턴스**: 하나 (`platform/postgres/`, bitnami/postgresql chart)
+- **인스턴스**: 하나 (`platform/postgres/`, bitnami/postgresql chart, `architecture: standalone`)
 - **네임스페이스**: `postgres`
+- **노드 배치**: primary 파드는 **berry-0 고정** (`nodeSelector: kubernetes.io/hostname=berry0-desktop`) — SSD 가 여기 달려 있음
+- **StorageClass**: `ssd` (OpenEBS LocalPV-hostpath, base path `/mnt/ssd01/openebs-hostpath`) → 자세한 내용 [10-persistent-volume.md](10-persistent-volume.md)
 - **Service DNS**: `postgres.postgres.svc.cluster.local:5432`
 - **공용 유저**: `deep_learner` (읽기·쓰기 권한)
 - **DB**:
@@ -13,7 +15,7 @@
   - `deep_learner_prod` (운영자가 1회 수동 생성)
 - **인증**: 유저·관리자 공용 비밀번호를 `postgres-auth` SealedSecret 에 둠
 
-다른 앱이 붙으면 같은 인스턴스 안에 DB 를 추가 (`<app>_stg`, `<app>_prod`). 인스턴스 분리가 필요해지면 그때 별도 Application 추가.
+다른 앱이 붙으면 같은 인스턴스 안에 DB 를 추가 (`<app>_stg`, `<app>_prod`). 인스턴스 분리가 필요해지면 그때 별도 Application 추가. HA 로 가는 미래 이관 계획 → [11-postgres-ha.md](11-postgres-ha.md).
 
 ## 초기 세팅 1: postgres-auth SealedSecret
 

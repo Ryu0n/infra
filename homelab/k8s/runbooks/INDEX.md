@@ -15,6 +15,8 @@
 | 앱 CI·배포·롤백 흐름 | [07-ci-and-deployment.md](07-ci-and-deployment.md) |
 | 일상 운영 명령·chart 업그레이드 | [08-operations.md](08-operations.md) |
 | 파드가 안 뜬다·Sync 가 안 된다 | [09-troubleshooting.md](09-troubleshooting.md) |
+| PV 엔진 선택 (OpenEBS vs Longhorn vs Ceph) | [10-persistent-volume.md](10-persistent-volume.md) |
+| 나중에 Postgres HA 로 이관할 계획 | [11-postgres-ha.md](11-postgres-ha.md) |
 
 ## 문서 목록
 
@@ -27,6 +29,8 @@
 7. [07-ci-and-deployment.md](07-ci-and-deployment.md) — release 브랜치 승격 모델 · workflow 계약 · values bump 스키마 · prod 승격 · 롤백.
 8. [08-operations.md](08-operations.md) — 플랫폼 chart 업그레이드 · 수동 refresh/sync · 자주 쓰는 진단 명령.
 9. [09-troubleshooting.md](09-troubleshooting.md) — 증상별(ImagePullBackOff · CreateContainerConfigError · CrashLoopBackOff · Sync 멈춤) 진단 flow.
+10. [10-persistent-volume.md](10-persistent-volume.md) — PV 엔진(OpenEBS LocalPV · Longhorn · Rook/Ceph · nfs-subdir) 비교와 Pi 홈랩 선택 기준. 현재 결정 + 미래 전환 비용.
+11. [11-postgres-ha.md](11-postgres-ha.md) — 미래 이관 플랜. SSD 노드 확장 → bitnami replication → (선택) read/write 분리 → cloudnative-pg 전환. 단계별 데이터 영향·롤백·수동 failover 절차.
 
 ## 레퍼런스 파일
 

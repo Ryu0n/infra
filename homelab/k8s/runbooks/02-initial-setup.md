@@ -97,4 +97,11 @@ kubectl get secret -n argocd argocd-initial-admin-secret \
 
 ## 다음 단계
 
-[03-secrets.md](03-secrets.md) → 각 SealedSecret 을 만들어 OutOfSync·Degraded 들을 해소.
+순서:
+
+1. [10-persistent-volume.md](10-persistent-volume.md) → NFS 셋업 · OpenEBS LocalPV · nfs-subdir provisioner · 3 StorageClass 준비
+2. [03-secrets.md](03-secrets.md) → 각 SealedSecret 생성 (postgres-auth · db-credentials · ghcr-pull-secret · cloudflared-tunnel-token)
+3. [04-postgres.md](04-postgres.md) → prod DB 수동 생성 + db-credentials 마무리
+4. [05-cloudflare-tunnel.md](05-cloudflare-tunnel.md) → 외부 노출 (도메인 준비되면)
+
+각 단계가 끝나면 해당 Application 이 **Synced·Healthy** 로 바뀌는 것이 확인 지표.
