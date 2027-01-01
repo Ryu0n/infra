@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: postgres-auth
+  namespace: postgres
+spec:
+  encryptedData:
+    postgres-password: AgAOF3kccxfz4seHYHbUFa0vbrIHc12wu7N1yU3PAewszifd55mXvawl5zkxrWwzqgaY2crKIkClndgV3r4F5SMN8epgH63i4dYhJiarDN8QHj6GMZ4KF2TQDiI3SS8vo1axP7XPFmjwdZbusZetOumy8JNa8RiyXCh3lHL0OYa9B7e1wqw+GMnuNL/5RY1iX84cPgTNFHTVfqGb2g5Xp/Rk5d7Jb5WSnIyalcH3EHyRu6IayQEiVO2qFq9KIaKA9d/b8+Jg+Qploz/WFXW8OnUlkX/aEI5P9KMtUQjmlIP+ADnavGUp0p5XnzTSSx7KWHeaHmEH9/veHkYOLZQTTj9x/bV7SVPeWUqfqc4ae0X6haExpEVM5vKicaMEVT5K8mFf37BlkKPzlu7UHoxOaCIbkn/cRpWL6r50XDT7gEoGEGbloeIitND+YnBUENux1V601KrsxB2w29Z+piTfVIK2qrRSfz1CQsONwf6L0qB04ZjonTnAclaLyzcdo0sODU7yIryZydHiiBg12Js5OGII8Yxc3a7MtbZqLKDlpqkAvXq0TO7BIgf4+mTAA1h8Lb6gRTem2VTZUMuWDMZybd+oAeR1Esq5o7wMY3nVKaAtbXUIoapKYJC0TuDFHCaizTDlKME9meaAdALpHvcLanYOilbglUlX30zDc1whO6NLufb/AFFDDROQnIBb7+EpxIYuynl5bp3m7nJiozbj0eBUgTSURW6KM/i7R+4d97eHtQ==
+  template:
+    metadata:
+      name: postgres-auth
+      namespace: postgres
