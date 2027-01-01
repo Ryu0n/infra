@@ -54,6 +54,11 @@ be:
   secrets:
     enabled: false
     name: backend-secrets
+  # S3/MinIO 자격. apps/deep-learner/s3-credentials.yaml 참조.
+  # Secret 키: endpoint-url, bucket, access-key-id, secret-access-key, region.
+  s3:
+    enabled: false
+    secretName: s3-credentials
   resources:
     requests:
       cpu: 100m

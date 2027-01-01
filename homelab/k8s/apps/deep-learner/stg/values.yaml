@@ -12,6 +12,8 @@ be:
       enabled: true    # google-oauth SealedSecret 에서 4키 주입
   secrets:
     enabled: true      # backend-secrets SealedSecret (현재: jwt-secret)
+  s3:
+    enabled: true      # s3-credentials SealedSecret (MinIO 자격)
 fe:
   image:
     tag: "sha-4a80dfb"

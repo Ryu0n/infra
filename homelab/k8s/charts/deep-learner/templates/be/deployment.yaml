@@ -45,6 +45,33 @@ spec:
                   name: {{ .Values.be.secrets.name }}
                   key: jwt-secret
             {{- end }}
+            {{- if .Values.be.s3.enabled }}
+            - name: S3_ENDPOINT_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.be.s3.secretName }}
+                  key: endpoint-url
+            - name: S3_BUCKET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.be.s3.secretName }}
+                  key: bucket
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.be.s3.secretName }}
+                  key: access-key-id
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.be.s3.secretName }}
+                  key: secret-access-key
+            - name: AWS_REGION
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.be.s3.secretName }}
+                  key: region
+            {{- end }}
             {{- if .Values.be.oauth.google.enabled }}
             - name: GOOGLE_OAUTH_CLIENT_ID
               valueFrom:
