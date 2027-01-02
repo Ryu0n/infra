@@ -6,7 +6,7 @@
 env: stg
 be:
   image:
-    tag: "sha-23c6708"
+    tag: "sha-3a06266"
   oauth:
     google:
       enabled: true # google-oauth SealedSecret 에서 4키 주입
