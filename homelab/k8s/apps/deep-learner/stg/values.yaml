@@ -6,7 +6,7 @@
 env: stg
 be:
   image:
-    tag: "sha-306281e"
+    tag: "sha-dc07047"
   oauth:
     google:
       enabled: true # google-oauth SealedSecret 에서 4키 주입
@@ -16,7 +16,7 @@ be:
     enabled: true # s3-credentials SealedSecret (MinIO 자격)
 fe:
   image:
-    tag: "sha-306281e"
+    tag: "sha-dc07047"
 workers:
   example:
     # worker-example 은 deep.learner 저장소의 샘플 구현. 실제 잡이 없으므로
