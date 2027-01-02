@@ -16,7 +16,7 @@ be:
     enabled: true # s3-credentials SealedSecret (MinIO 자격)
 fe:
   image:
-    tag: "sha-0baedf1"
+    tag: "sha-2e76f4b"
 workers:
   example:
     # worker-example 은 deep.learner 저장소의 샘플 구현. 실제 잡이 없으므로
